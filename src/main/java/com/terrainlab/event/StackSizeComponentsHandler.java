@@ -16,9 +16,9 @@ import java.util.List;
 
 /**
  * Raises stack sizes so villager trades hand over and accept their full counts, with related
- * items matched for consistency: stews, beds and book and quill to 16; filled buckets,
- * potions and leather flasks to 3. Items with durability cannot stack, so shears and
- * shields are traded singly instead. Snowballs stack to 64. Also makes saddles enchantable at the
+ * items matched for consistency: stews, beds, book and quill, potions and leather flasks to 16;
+ * filled buckets to 3; snowballs, eggs and ender pearls to 64. Items with durability cannot stack,
+ * so shears and shields are traded singly instead. Also makes saddles enchantable at the
  * enchanting table.
  */
 @EventBusSubscriber(modid = TerrainLab.MODID)
@@ -26,7 +26,7 @@ public final class StackSizeComponentsHandler {
 
     private static final int LARGE_TRADE_STACK = 16;
     private static final int SMALL_TRADE_STACK = 3;
-    private static final int SNOWBALL_STACK = 64;
+    private static final int THROWABLE_STACK = 64;
 
     // Enchanting-table enchantability for saddles (leather armour is 15, iron 9).
     private static final int SADDLE_ENCHANTABILITY = 10;
@@ -36,12 +36,18 @@ public final class StackSizeComponentsHandler {
             Items.RABBIT_STEW, Items.MUSHROOM_STEW, Items.BEETROOT_SOUP, Items.SUSPICIOUS_STEW,
             Items.WRITABLE_BOOK);
 
-    // Filled buckets and potions.
+    // Potions, matching honey bottles.
+    private static final List<Item> POTION_ITEMS = List.of(
+            Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
+
+    // Filled buckets.
     private static final List<Item> SMALL_STACK_ITEMS = List.of(
             Items.WATER_BUCKET, Items.LAVA_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET,
             Items.COD_BUCKET, Items.SALMON_BUCKET, Items.PUFFERFISH_BUCKET, Items.TROPICAL_FISH_BUCKET,
-            Items.AXOLOTL_BUCKET, Items.TADPOLE_BUCKET,
-            Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION);
+            Items.AXOLOTL_BUCKET, Items.TADPOLE_BUCKET, Items.SULFUR_CUBE_BUCKET);
+
+    private static final List<Item> THROWABLE_ITEMS = List.of(
+            Items.SNOWBALL, Items.EGG, Items.BLUE_EGG, Items.BROWN_EGG, Items.ENDER_PEARL);
 
     private StackSizeComponentsHandler() {
     }
@@ -57,9 +63,14 @@ public final class StackSizeComponentsHandler {
         for (Item item : SMALL_STACK_ITEMS) {
             event.modify(item, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SMALL_TRADE_STACK));
         }
-        event.modify(ModItems.LEATHER_FLASK.get(), (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SMALL_TRADE_STACK));
+        for (Item item : POTION_ITEMS) {
+            event.modify(item, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, LARGE_TRADE_STACK));
+        }
+        event.modify(ModItems.LEATHER_FLASK.get(), (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, LARGE_TRADE_STACK));
 
-        event.modify(Items.SNOWBALL, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SNOWBALL_STACK));
+        for (Item item : THROWABLE_ITEMS) {
+            event.modify(item, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, THROWABLE_STACK));
+        }
 
         // Saddles can be enchanted at the enchanting table (agility, feather falling, depth strider;
         // see the enchantment JSONs and the enchantable item tags). Bundles and leads stay unenchantable.
