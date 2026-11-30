@@ -5,7 +5,9 @@ import com.terrainlab.entity.GraniteGolemEntity;
 import com.terrainlab.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -85,45 +88,41 @@ public class ModGraniteGolemHandler {
                     }
 
                     Vec3 toPlayer = player.position().subtract(golem.position()).normalize();
-                    double newX = golem.getX() + toPlayer.x * FOLLOW_SPEED;
-                    double newZ = golem.getZ() + toPlayer.z * FOLLOW_SPEED;
-                    double newY = golem.getY();
+                    Vec3 step = new Vec3(toPlayer.x * FOLLOW_SPEED, 0, toPlayer.z * FOLLOW_SPEED);
+                    AABB ahead = golem.getBoundingBox().move(step);
 
-                    BlockPos targetFeet = BlockPos.containing(newX, newY, newZ);
-                    BlockPos targetHead = targetFeet.above();
-
-                    if (!level.getBlockState(targetFeet).canBeReplaced()) {
-                        // Try a one-block step up before breaking through.
-                        BlockPos steppedFeet = targetFeet.above();
-                        BlockPos steppedHead = steppedFeet.above();
-
-                        if (level.getBlockState(steppedFeet).canBeReplaced()
-                                && level.getBlockState(steppedHead).canBeReplaced()) {
-                            newY += 1.0;
-                            targetHead = steppedHead;
-                        } else if (canBreak(level, targetFeet)) {
-                            level.destroyBlock(targetFeet, true);
-                        } else {
+                    // Step up a block when there is room; otherwise break whatever the body would hit.
+                    if (!level.noCollision(golem, ahead) && !level.noCollision(golem, ahead.move(0, 1, 0))) {
+                        List<BlockPos> blocking = blockingBlocks(level, ahead);
+                        if (!blocking.stream().allMatch(pos -> canBreak(level, pos))) {
                             faceEntity(golem, player);
                             continue;
                         }
+                        blocking.forEach(pos -> level.destroyBlock(pos, true));
                     }
 
-                    if (!level.getBlockState(targetHead).canBeReplaced()) {
-                        if (!canBreak(level, targetHead)) {
-                            faceEntity(golem, player);
-                            continue;
-                        }
-                        level.destroyBlock(targetHead, true);
-                    }
-
-                    golem.setPos(newX, newY, newZ);
-                    golem.setDeltaMovement(toPlayer.x * FOLLOW_SPEED,
-                            golem.getDeltaMovement().y, toPlayer.z * FOLLOW_SPEED);
+                    golem.move(MoverType.SELF, step);
+                    golem.setDeltaMovement(step.x, golem.getDeltaMovement().y, step.z);
                     faceEntity(golem, player);
                 }
             }
         }
+    }
+
+    /** Blocks whose collision shape overlaps the box. */
+    private static List<BlockPos> blockingBlocks(ServerLevel level, AABB box) {
+        List<BlockPos> result = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(
+                Mth.floor(box.minX), Mth.floor(box.minY + 1.0E-7), Mth.floor(box.minZ),
+                Mth.floor(box.maxX - 1.0E-7), Mth.floor(box.maxY - 1.0E-7), Mth.floor(box.maxZ - 1.0E-7))) {
+            for (AABB part : level.getBlockState(pos).getCollisionShape(level, pos).toAabbs()) {
+                if (part.move(pos).intersects(box)) {
+                    result.add(pos.immutable());
+                    break;
+                }
+            }
+        }
+        return result;
     }
 
     /**

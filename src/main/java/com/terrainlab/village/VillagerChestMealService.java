@@ -49,7 +49,7 @@ import java.util.Set;
 public final class VillagerChestMealService {
 
     public static final long MEAL_COOLDOWN_TICKS = 1200L;
-    public static final double BELL_REACH = 4.0D;
+    public static final double BELL_REACH = 8.0D;
     private static final double BELL_REACH_VERTICAL = 3.0D;
 
     /** Vanilla's breeding threshold. */

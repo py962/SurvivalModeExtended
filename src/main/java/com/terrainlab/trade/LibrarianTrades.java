@@ -31,33 +31,33 @@ public final class LibrarianTrades {
         return TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance.ranged(enchantment, minLevel, maxLevel);
     }
 
-    // Enchanted Book 1 (Expert). Levels roll from I up to the enchantment's maximum.
+    // Enchanted Book 1 (Expert). Levels roll among the top three, never below II.
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> BOOK_1_BY_TYPE = Map.of(
-            VillagerType.PLAINS, List.of(ranged(Enchantments.LUNGE, 1, 3)),
-            VillagerType.SAVANNA, List.of(ranged(Enchantments.FIRE_ASPECT, 1, 2)),
-            VillagerType.TAIGA, List.of(ranged(ModEnchantments.CLEAVE, 1, 3)),
-            VillagerType.DESERT, List.of(ranged(Enchantments.SWEEPING_EDGE, 1, 3)),
+            VillagerType.PLAINS, List.of(ranged(Enchantments.LUNGE, 2, 3)),
+            VillagerType.SAVANNA, List.of(ranged(Enchantments.FIRE_ASPECT, 2, 2)),
+            VillagerType.TAIGA, List.of(ranged(ModEnchantments.CLEAVE, 2, 3)),
+            VillagerType.DESERT, List.of(ranged(Enchantments.SWEEPING_EDGE, 2, 3)),
             VillagerType.SNOW, List.of(ranged(Enchantments.FLAME, 1, 1)),
-            VillagerType.SWAMP, List.of(ranged(Enchantments.RESPIRATION, 1, 3)),
-            VillagerType.JUNGLE, List.of(ranged(Enchantments.BANE_OF_ARTHROPODS, 1, 5))
+            VillagerType.SWAMP, List.of(ranged(Enchantments.RESPIRATION, 2, 3)),
+            VillagerType.JUNGLE, List.of(ranged(Enchantments.BANE_OF_ARTHROPODS, 3, 5))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> BOOK_1_FALLBACK =
-            List.of(ranged(Enchantments.LUNGE, 1, 3));
+            List.of(ranged(Enchantments.LUNGE, 2, 3));
 
-    // Enchanted Book 2 (Master). Levels roll from I up to the enchantment's maximum.
+    // Enchanted Book 2 (Master). Levels roll among the top two, never below III (Fortune and Looting II-III).
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> BOOK_2_BY_TYPE = Map.of(
-            VillagerType.PLAINS, List.of(ranged(Enchantments.SMITE, 1, 5)),
-            VillagerType.SAVANNA, List.of(ranged(Enchantments.IMPALING, 1, 5)),
-            VillagerType.TAIGA, List.of(ranged(Enchantments.BREACH, 1, 4)),
-            VillagerType.DESERT, List.of(ranged(Enchantments.LOOTING, 1, 3)),
-            VillagerType.SNOW, List.of(ranged(Enchantments.FORTUNE, 1, 3)),
+            VillagerType.PLAINS, List.of(ranged(Enchantments.SMITE, 4, 5)),
+            VillagerType.SAVANNA, List.of(ranged(Enchantments.IMPALING, 4, 5)),
+            VillagerType.TAIGA, List.of(ranged(Enchantments.BREACH, 3, 4)),
+            VillagerType.DESERT, List.of(ranged(Enchantments.LOOTING, 2, 3)),
+            VillagerType.SNOW, List.of(ranged(Enchantments.FORTUNE, 2, 3)),
             VillagerType.SWAMP, List.of(ranged(Enchantments.MENDING, 1, 1)),
             VillagerType.JUNGLE, List.of(ranged(RECALL, 1, 1))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> BOOK_2_FALLBACK =
-            List.of(ranged(Enchantments.SMITE, 1, 5));
+            List.of(ranged(Enchantments.SMITE, 4, 5));
 
     private static final int NOVICE_MAX_USES = 16;
     private static final int APPRENTICE_MAX_USES = 12;

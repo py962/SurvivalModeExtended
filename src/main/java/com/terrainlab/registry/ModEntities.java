@@ -104,7 +104,7 @@ public class ModEntities {
                     EntityType.Builder.<GraniteGolemEntity>of(
                                     GraniteGolemEntity::new,
                                     MobCategory.MISC)
-                            .sized(1.4F, 2.7F)
+                            .sized(1.4F, 1.9F)
                             .build(net.minecraft.resources.ResourceKey.create(
                                     Registries.ENTITY_TYPE, id)));
 
