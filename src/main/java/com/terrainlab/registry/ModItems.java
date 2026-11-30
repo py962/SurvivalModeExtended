@@ -122,14 +122,14 @@ public class ModItems {
                     new RangefinderCompassItem(new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(1)));
+                            .stacksTo(64)));
 
     public static final DeferredItem<BubbleGaugeItem> BUBBLE_GAUGE =
             ITEMS.register("bubble_gauge", id ->
                     new BubbleGaugeItem(new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(1)));
+                            .stacksTo(64)));
 
     // Cooked from VENISON.
     public static final DeferredItem<Item> COOKED_VENISON =
@@ -300,7 +300,7 @@ public class ModItems {
             ITEMS.register("ghost_fish_bucket", id ->
                     new MobBucketItem(ModEntities.GHOST_FISH.get(), Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH,
                             new Item.Properties()
-                                    .stacksTo(1)
+                                    .stacksTo(3)
                                     .setId(net.minecraft.resources.ResourceKey.create(
                                             net.minecraft.core.registries.Registries.ITEM, id))));
 
@@ -407,7 +407,7 @@ public class ModItems {
                     new CalendarItem(new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(1)));
+                            .stacksTo(64)));
 
     // Thermometer (handheld or framed): discrete-band range_dispatch model via ThermometerReading.
     public static final DeferredItem<ThermometerItem> THERMOMETER =
@@ -415,7 +415,7 @@ public class ModItems {
                     new ThermometerItem(new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(1)));
+                            .stacksTo(64)));
 
     // Atlas: low-detail world overview map, generated lazily and centred where it was first used.
     public static final DeferredItem<com.terrainlab.item.AtlasItem> ATLAS =
@@ -431,14 +431,14 @@ public class ModItems {
                     new OversizedMapFrameItem(2, new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(16)));
+                            .stacksTo(64)));
 
     public static final DeferredItem<OversizedMapFrameItem> EXTRA_LARGE_ITEM_FRAME =
             ITEMS.register("extra_large_item_frame", id ->
                     new OversizedMapFrameItem(3, new Item.Properties()
                             .setId(net.minecraft.resources.ResourceKey.create(
                                     net.minecraft.core.registries.Registries.ITEM, id))
-                            .stacksTo(16)));
+                            .stacksTo(64)));
 
     // Wood shields. Combat behaviour comes from the blocks_attacks component built by
     // ShieldFactory from ShieldDefinitions; ShieldCombatEvents handles the stats the component
