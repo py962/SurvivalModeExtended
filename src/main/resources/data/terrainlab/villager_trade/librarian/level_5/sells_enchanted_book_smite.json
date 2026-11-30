@@ -48,7 +48,7 @@
     "enchantments": {
       "minecraft:smite": {
         "type": "minecraft:uniform",
-        "min": 1,
+        "min": 4,
         "max": 5
       }
     }

@@ -21,11 +21,7 @@
   "given_item_modifier": {
     "type": "minecraft:set_enchantments",
     "enchantments": {
-      "minecraft:fire_aspect": {
-        "type": "minecraft:uniform",
-        "min": 1,
-        "max": 2
-      }
+      "minecraft:fire_aspect": 2
     }
   }
 }

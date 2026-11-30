@@ -18,13 +18,15 @@ import java.util.List;
  * Raises stack sizes so villager trades hand over and accept their full counts, with related
  * items matched for consistency: stews, beds and book and quill to 16; filled buckets,
  * potions and leather flasks to 3. Items with durability cannot stack, so shears and
- * shields are traded singly instead. Also makes saddles enchantable at the enchanting table.
+ * shields are traded singly instead. Snowballs stack to 64. Also makes saddles enchantable at the
+ * enchanting table.
  */
 @EventBusSubscriber(modid = TerrainLab.MODID)
 public final class StackSizeComponentsHandler {
 
     private static final int LARGE_TRADE_STACK = 16;
     private static final int SMALL_TRADE_STACK = 3;
+    private static final int SNOWBALL_STACK = 64;
 
     // Enchanting-table enchantability for saddles (leather armour is 15, iron 9).
     private static final int SADDLE_ENCHANTABILITY = 10;
@@ -56,6 +58,8 @@ public final class StackSizeComponentsHandler {
             event.modify(item, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SMALL_TRADE_STACK));
         }
         event.modify(ModItems.LEATHER_FLASK.get(), (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SMALL_TRADE_STACK));
+
+        event.modify(Items.SNOWBALL, (patch, context, it) -> patch.set(DataComponents.MAX_STACK_SIZE, SNOWBALL_STACK));
 
         // Saddles can be enchanted at the enchanting table (agility, feather falling, depth strider;
         // see the enchantment JSONs and the enchantable item tags). Bundles and leads stay unenchantable.

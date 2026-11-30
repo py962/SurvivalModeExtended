@@ -21,7 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Camels and elephants (ElephantEntity extends Camel) are tall enough to step over fences, fence gates
  * and walls one block high: for them such a single barrier has no collision, so they walk straight
  * through instead of stepping up (step height 1.5) and walking along the top. Barriers stacked two or
- * more high keep their normal collision and stop them. Glass panes and iron bars (the other
+ * more high keep their normal collision and stop them. Their riders get the same pass, as riders
+ * now collide with blocks too. Glass panes and iron bars (the other
  * CrossCollisionBlocks) are unaffected.
  */
 @Mixin({CrossCollisionBlock.class, WallBlock.class, FenceGateBlock.class})
@@ -37,7 +38,8 @@ public abstract class CamelStepOverFencesMixin {
     private void terrainlab$camelsStepOver(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context,
                                            CallbackInfoReturnable<VoxelShape> cir) {
         if (context instanceof EntityCollisionContext entityContext
-                && entityContext.getEntity() instanceof Camel) {
+                && (entityContext.getEntity() instanceof Camel
+                    || (entityContext.getEntity() != null && entityContext.getEntity().getVehicle() instanceof Camel))) {
             Object self = this;
             if ((self instanceof FenceBlock || self instanceof WallBlock || self instanceof FenceGateBlock)
                     && !isBarrier(level.getBlockState(pos.above())) && !isBarrier(level.getBlockState(pos.below()))) {

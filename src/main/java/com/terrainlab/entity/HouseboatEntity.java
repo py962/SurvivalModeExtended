@@ -317,9 +317,46 @@ public class HouseboatEntity extends Boat {
         escortedPets.removeIf(id -> getPassengers().stream().noneMatch(p -> p.getUUID().equals(id)));
     }
 
+    /**
+     * Lifts the boat onto ice it runs into from the water, so it can carry on across a frozen
+     * surface. Runs on the controlling client too, as boat movement is client-driven.
+     */
+    private void climbOntoIce() {
+        if (!this.horizontalCollision) return;
+        AABB box = this.getBoundingBox();
+        BlockPos bottom = BlockPos.containing(this.getX(), box.minY + 0.05, this.getZ());
+        if (!level().getFluidState(bottom).is(net.minecraft.tags.FluidTags.WATER)) return;
+
+        float yawRad = this.getYRot() * (float) (Math.PI / 180.0);
+        Vec3 forward = new Vec3(-net.minecraft.util.Mth.sin(yawRad), 0, net.minecraft.util.Mth.cos(yawRad)).scale(0.3);
+        AABB ahead = box.move(forward);
+
+        double top = Double.NEGATIVE_INFINITY;
+        for (BlockPos pos : BlockPos.betweenClosed(
+                net.minecraft.util.Mth.floor(ahead.minX), net.minecraft.util.Mth.floor(ahead.minY), net.minecraft.util.Mth.floor(ahead.minZ),
+                net.minecraft.util.Mth.floor(ahead.maxX), net.minecraft.util.Mth.floor(ahead.maxY), net.minecraft.util.Mth.floor(ahead.maxZ))) {
+            BlockState state = level().getBlockState(pos);
+            for (AABB part : state.getCollisionShape(level(), pos).toAabbs()) {
+                AABB placed = part.move(pos);
+                if (!placed.intersects(ahead)) continue;
+                if (!state.is(net.minecraft.tags.BlockTags.ICE)) return; // only ice, never ordinary shore
+                top = Math.max(top, placed.maxY);
+            }
+        }
+
+        double lift = top - box.minY + 0.001;
+        if (lift <= 0 || lift > 0.75) return;
+        if (!level().noCollision(this, ahead.move(0, lift, 0))) return;
+        for (Entity rider : this.getPassengers()) {
+            if (!level().noCollision(rider, rider.getBoundingBox().move(forward).move(0, lift, 0))) return;
+        }
+        this.setPos(this.getX(), this.getY() + lift, this.getZ());
+    }
+
     @Override
     public void tick() {
         super.tick();
+        climbOntoIce();
 
         if (level().isClientSide()) return;
 

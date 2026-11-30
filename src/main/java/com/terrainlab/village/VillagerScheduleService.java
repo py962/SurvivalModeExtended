@@ -5,7 +5,10 @@ import com.terrainlab.hearth.HearthService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import org.jspecify.annotations.Nullable;
@@ -20,6 +23,12 @@ public final class VillagerScheduleService {
 
     // Same speed vanilla's villager goal packages use.
     private static final double WALK_SPEED = 0.5D;
+    // Comfort-seeking reach: free time around the villager, work around its station, the meet around the bell.
+    private static final int FREE_COMFORT_RADIUS = 16;
+    private static final int WORK_COMFORT_RADIUS = 4;
+    private static final int MEET_COMFORT_RADIUS = 8;
+    // How far from the hearth or bell a bedless villager looks for a free bed.
+    private static final int BED_SEARCH_RADIUS = 48;
 
     private enum Phase {
         MORNING, WORK, MEET, EVENING, HEARTH, SLEEP
@@ -78,10 +87,9 @@ public final class VillagerScheduleService {
         }
 
         switch (phase) {
-            case MORNING, EVENING -> {
-            }
-            case WORK -> moveTowardMemory(villager, MemoryModuleType.JOB_SITE, level);
-            case MEET -> moveTowardMemory(villager, MemoryModuleType.MEETING_POINT, level);
+            case MORNING, EVENING -> VillagerComfortService.seek(villager, level, villager.blockPosition(), FREE_COMFORT_RADIUS);
+            case WORK -> stayComfortableNear(villager, level, MemoryModuleType.JOB_SITE, WORK_COMFORT_RADIUS);
+            case MEET -> stayComfortableNear(villager, level, MemoryModuleType.MEETING_POINT, MEET_COMFORT_RADIUS);
             case HEARTH -> {
                 if (hearth.isPresent()) {
                     HearthService.gather(villager, level, hearth.get());
@@ -89,7 +97,30 @@ public final class VillagerScheduleService {
                     moveTowardMemory(villager, MemoryModuleType.MEETING_POINT, level);
                 }
             }
-            case SLEEP -> moveTowardMemory(villager, MemoryModuleType.HOME, level);
+            case SLEEP -> goToBed(villager, level, memberBell);
+        }
+    }
+
+    /**
+     * To its own bed. A villager without one claims the free bed nearest the hearth (or the bell if
+     * there is no hearth); if none is free it waits at the hearth or bell.
+     */
+    private static void goToBed(Villager villager, ServerLevel level, Optional<BlockPos> memberBell) {
+        Brain<Villager> brain = villager.getBrain();
+        Optional<GlobalPos> home = brain.getMemory(MemoryModuleType.HOME);
+        if (home.isEmpty() && memberBell.isPresent()) {
+            BlockPos anchor = HearthService.findHearth(level, memberBell.get()).orElse(memberBell.get());
+            Optional<BlockPos> bed = level.getPoiManager().take(
+                    holder -> holder.is(PoiTypes.HOME), (holder, pos) -> true, anchor, BED_SEARCH_RADIUS);
+            if (bed.isEmpty()) {
+                brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(anchor, (float) WALK_SPEED, 3));
+                return;
+            }
+            home = Optional.of(GlobalPos.of(level.dimension(), bed.get()));
+            brain.setMemory(MemoryModuleType.HOME, home.get());
+        }
+        if (home.isPresent() && home.get().dimension().equals(level.dimension())) {
+            brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(home.get().pos(), (float) WALK_SPEED, 1));
         }
     }
 
@@ -133,6 +164,22 @@ public final class VillagerScheduleService {
             }
         }
         return current;
+    }
+
+    /**
+     * Heads for the remembered place, but a cold or hot villager may settle on the most comfortable spot
+     * within {@code radius} of it instead, and isn't pulled back while it stays that close.
+     */
+    private static void stayComfortableNear(Villager villager, ServerLevel level,
+                                            MemoryModuleType<GlobalPos> memoryType, int radius) {
+        Optional<GlobalPos> target = villager.getBrain().getMemory(memoryType);
+        if (target.isPresent() && target.get().dimension().equals(level.dimension())
+                && VillagerComfortService.isUncomfortable(villager)) {
+            BlockPos place = target.get().pos();
+            if (VillagerComfortService.seek(villager, level, place, radius)) return;
+            if (villager.blockPosition().closerThan(place, radius + 1)) return;
+        }
+        moveTowardMemory(villager, memoryType, level);
     }
 
     private static void moveTowardMemory(Villager villager, MemoryModuleType<GlobalPos> memoryType, ServerLevel level) {

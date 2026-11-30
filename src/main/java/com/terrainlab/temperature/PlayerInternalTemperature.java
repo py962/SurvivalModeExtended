@@ -1,6 +1,11 @@
 package com.terrainlab.temperature;
 
+import com.terrainlab.TerrainLab;
 import com.terrainlab.registry.ModAttachments;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
@@ -25,6 +30,10 @@ import static com.terrainlab.temperature.PlayerTemperatureConstants.*;
 public final class PlayerInternalTemperature {
 
     private static final boolean TEMP_DAMAGE_DIAGNOSTICS = false;
+
+    // Overheating damage; tagged like vanilla's hot floor but with its own death message.
+    private static final ResourceKey<DamageType> HEATSTROKE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            Identifier.fromNamespaceAndPath(TerrainLab.MODID, "heatstroke"));
 
     /** Wetness when fully exposed to rain; -10C of cooling at COOLING_STRENGTH 20C. */
     private static final float RAIN_WETNESS = 0.5F;
@@ -250,7 +259,7 @@ public final class PlayerInternalTemperature {
                 internalTemp > COMFORTABLE_RESTING_VALUE;
 
         var damageSource = isOverheating
-                ? player.damageSources().hotFloor()
+                ? player.damageSources().source(HEATSTROKE)
                 : player.damageSources().freeze();
 
         while (accumulator >= DAMAGE_ACCUMULATOR_THRESHOLD_PER_HALF_HEART) {

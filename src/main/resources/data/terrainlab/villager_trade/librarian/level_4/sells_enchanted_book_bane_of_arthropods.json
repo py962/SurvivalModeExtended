@@ -23,7 +23,7 @@
     "enchantments": {
       "minecraft:bane_of_arthropods": {
         "type": "minecraft:uniform",
-        "min": 1,
+        "min": 3,
         "max": 5
       }
     }

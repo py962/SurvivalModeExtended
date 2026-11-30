@@ -129,6 +129,7 @@ public final class CelestialEffects {
             case LIFE -> {
                 for (ServerPlayer player : players) {
                     give(player, MobEffects.REGENERATION, 0);
+                    give(player, MobEffects.STRENGTH, 1);
                     boostEnergy(player, 0.5F);
                 }
 
@@ -154,7 +155,7 @@ public final class CelestialEffects {
 
                 if (CelestialDebug.VERBOSE) {
                     CelestialDebug.log(
-                            "  LIFE: Regeneration + energy -> {} player(s); "
+                            "  LIFE: Regeneration, Strength II + energy -> {} player(s); "
                                     + "Regeneration -> {} passive/neutral mob(s); "
                                     + "growth x{} radius={}",
                             players.size(),
@@ -243,6 +244,7 @@ public final class CelestialEffects {
         switch (variant) {
             case BREATH -> give(player, MobEffects.WATER_BREATHING);
             case LIFE -> {
+                give(player, MobEffects.STRENGTH, 0);
                 boostEnergy(player, 0.5F);
                 if (player.tickCount % LIFE_AMULET_HEAL_INTERVAL_TICKS == 0) {
                     player.heal(1.0F);

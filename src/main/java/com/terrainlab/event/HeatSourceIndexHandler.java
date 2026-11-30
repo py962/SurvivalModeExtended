@@ -140,7 +140,7 @@ public final class HeatSourceIndexHandler {
     }
 
     /**
-     * Indexes campfires and magma already present when a chunk loads. Runs
+     * Indexes campfires, magma and lava cauldrons already present when a chunk loads. Runs
      * immediately (reads only the chunk's own sections) so the sources are
      * indexed before the chunk is sent; no packets are sent here.
      */
@@ -213,8 +213,8 @@ public final class HeatSourceIndexHandler {
     }
 
     /**
-     * Scans a chunk's sections for lit campfires and magma blocks, skipping
-     * sections whose palette cannot contain either.
+     * Scans a chunk's sections for lit campfires, magma blocks and lava cauldrons,
+     * skipping sections whose palette cannot contain any of them.
      */
     private static void scanChunkForIndexableHeatSources(HeatSourceIndex index, LevelChunk chunk) {
         LevelChunkSection[] sections = chunk.getSections();
@@ -254,7 +254,13 @@ public final class HeatSourceIndexHandler {
     }
 
     private static boolean isIndexableStaticHeatSource(BlockState state) {
-        return state.getBlock() instanceof CampfireBlock || state.is(Blocks.MAGMA_BLOCK);
+        return state.getBlock() instanceof CampfireBlock || state.is(Blocks.MAGMA_BLOCK)
+                || state.is(Blocks.LAVA_CAULDRON);
+    }
+
+    /** Cauldrons filled by dripstone get no placement or interaction event. */
+    public static void indexFilledCauldron(ServerLevel level, BlockPos pos) {
+        indexIfHeatSource(level, pos);
     }
 
     /** Indexes the block if it currently provides heat, otherwise removes any stale entry. */

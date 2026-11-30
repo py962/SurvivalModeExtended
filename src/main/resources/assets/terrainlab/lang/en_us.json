@@ -638,5 +638,7 @@
   "terrainlab.character.skin.noor": "Noor",
   "terrainlab.character.skin.sunny": "Sunny",
   "terrainlab.character.skin.zuri": "Zuri",
-  "terrainlab.character.skin.woodsman": "Joe"
+  "terrainlab.character.skin.woodsman": "Joe",
+  "death.attack.terrainlab.heatstroke": "%1$s died of heatstroke",
+  "death.attack.terrainlab.heatstroke.player": "%1$s died of heatstroke while fighting %2$s"
 }

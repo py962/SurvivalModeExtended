@@ -7,11 +7,13 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.golem.AbstractGolem;
@@ -20,9 +22,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Invulnerable stone golem that, when fed gravel, turns away from the player and
- * tunnels straight ahead for up to {@link #MAX_TUNNEL_BLOCKS} blocks.
+ * tunnels straight ahead (2 wide, 2 high) for up to {@link #MAX_TUNNEL_BLOCKS} blocks.
  */
 public class GraniteGolemEntity extends AbstractGolem {
 
@@ -150,42 +155,58 @@ public class GraniteGolemEntity extends AbstractGolem {
 
     private void tunnelStep() {
         if (blocksTunnelled >= MAX_TUNNEL_BLOCKS) {
-            setGolemState(STATE_IDLE);
-            setEyesRed(false);
-            this.playSound(SoundEvents.IRON_GOLEM_DEATH, 0.5f, 1.2f);
+            stopTunnelling();
             return;
         }
 
+        // The tunnel is two columns wide; the golem walks along the line between them.
         Direction facing = Direction.fromYRot(this.getYRot());
-        BlockPos feet = this.blockPosition();
-        BlockPos targetFeet = feet.relative(facing);
-        BlockPos targetHead = targetFeet.above();
+        Direction side = facing.getClockWise();
+        boolean lateralIsX = side.getAxis() == Direction.Axis.X;
+        double lateral = lateralIsX ? this.getX() : this.getZ();
+        double forward = lateralIsX ? this.getZ() : this.getX();
+        // Use the column edge the golem is nearer to; dead centre goes right.
+        double offCentre = lateral - Math.floor(lateral) - 0.5;
+        int seam = Math.abs(offCentre) < 1.0E-3
+                ? (int) Math.round(lateral + 0.5 * side.getAxisDirection().getStep())
+                : (int) Math.round(lateral);
+        int currentRow = Mth.floor(forward);
+        int targetRow = currentRow + (lateralIsX ? facing.getStepZ() : facing.getStepX());
+        int y = this.blockPosition().getY();
+
+        List<BlockPos> toClear = new ArrayList<>();
+        for (int row : new int[] {currentRow, targetRow}) {
+            for (int column = seam - 1; column <= seam; column++) {
+                for (int dy = 0; dy < 2; dy++) {
+                    toClear.add(lateralIsX ? new BlockPos(column, y + dy, row) : new BlockPos(row, y + dy, column));
+                }
+            }
+        }
 
         // Stop at blocks that must not be removed (bedrock, portal frames, containers, spawners).
-        if (!isTunnellable(targetFeet) || !isTunnellable(targetHead) || !isTunnellable(targetHead.above())) {
-            setGolemState(STATE_IDLE);
-            setEyesRed(false);
-            this.playSound(SoundEvents.IRON_GOLEM_DEATH, 0.5f, 1.2f);
-            return;
+        for (BlockPos pos : toClear) {
+            if (!isTunnellable(pos)) {
+                stopTunnelling();
+                return;
+            }
         }
+        toClear.forEach(this::clearBlock);
 
-        // Clear 1 wide, 2 tall tunnel ahead plus extra above
-        clearBlock(targetFeet);
-        clearBlock(targetHead);
-        clearBlock(targetHead.above());
-
-        // Horizontal step only; gravity in super.tick() handles Y.
-        this.setPos(
-                targetFeet.getX() + 0.5,
-                this.getY(),
-                targetFeet.getZ() + 0.5
-        );
+        double targetX = lateralIsX ? seam : targetRow + 0.5;
+        double targetZ = lateralIsX ? targetRow + 0.5 : seam;
+        this.move(MoverType.SELF, new Vec3(targetX - this.getX(), 0, targetZ - this.getZ()));
 
         Vec3 current = this.getDeltaMovement();
         this.setDeltaMovement(0, current.y, 0);
 
         blocksTunnelled++;
         this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.8f, 0.9f);
+    }
+
+    private void stopTunnelling() {
+        setGolemState(STATE_IDLE);
+        setEyesRed(false);
+        this.playSound(SoundEvents.IRON_GOLEM_DEATH, 0.5f, 1.2f);
     }
 
     private boolean isTunnellable(BlockPos pos) {

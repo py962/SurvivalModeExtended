@@ -99,6 +99,24 @@ public class CaribouEntity extends Llama {
                 .is(BlockTags.ANIMALS_SPAWNABLE_ON);
     }
 
+    /** Wheat puts an adult caribou in love, wild or tame, like a cow; hay bales keep the llama rules. */
+    @Override
+    protected boolean handleEating(Player player, ItemStack stack) {
+        boolean eaten = super.handleEating(player, stack);
+        if (stack.is(Items.WHEAT) && this.getAge() == 0 && this.canFallInLove()) {
+            this.setInLove(player);
+            return true;
+        }
+        return eaten;
+    }
+
+    /** As the llama's, minus the taming requirement. */
+    @Override
+    protected boolean canParent() {
+        return !this.isVehicle() && !this.isPassenger() && !this.isBaby()
+                && this.getHealth() >= this.getMaxHealth() && this.isInLove();
+    }
+
     /**
      * Shears produce caribou fur, with a one-day regrowth cooldown.
      */
