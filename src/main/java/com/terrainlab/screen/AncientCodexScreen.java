@@ -1,5 +1,6 @@
 package com.terrainlab.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.terrainlab.client.CodexPipelines;
 import com.terrainlab.menu.AncientCodexMenu;
 import com.terrainlab.network.GlyphSelectionPacket;
@@ -357,8 +358,8 @@ public class AncientCodexScreen extends AbstractContainerScreen<AncientCodexMenu
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean consumed) {
-        if (!consumed && event.button() == 0) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             for (int i = 0; i < 8; i++) {
                 if (isOverGlyph(i, event.x(), event.y())) {
                     handleGlyphClick(i);
@@ -366,7 +367,7 @@ public class AncientCodexScreen extends AbstractContainerScreen<AncientCodexMenu
                 }
             }
         }
-        return super.mouseClicked(event, consumed);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private void handleGlyphClick(int index) {

@@ -61,8 +61,11 @@ public final class MountHeadroomHandler {
         if (!(rider instanceof Player player) || !justClicked(player, vehicle)) {
             return;
         }
-        Vec3 seat = vehicle.getPassengerRidingPosition(rider).subtract(rider.getVehicleAttachmentPoint(vehicle));
+        Vec3 seatPoint = vehicle.getPassengerRidingPosition(rider);
+        Vec3 seat = seatPoint.subtract(rider.getVehicleAttachmentPoint(vehicle));
         AABB body = rider.getDimensions(rider.getPose()).makeBoundingBox(seat).deflate(1.0E-3);
+        // Seated legs sink below the seat (into the floor on cushions and boats); only check above it.
+        body = body.setMinY(Math.max(body.minY, seatPoint.y + 1.0E-3));
         if (!vehicle.level().noBlockCollision(rider, body)) {
             event.setCanceled(true);
             if (player instanceof ServerPlayer serverPlayer) {

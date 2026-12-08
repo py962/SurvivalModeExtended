@@ -7,18 +7,21 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * S2C: the local player's internal temperature for the HUD. Accumulated server
- * state, so unlike heat sources it cannot be derived client-side.
+ * S2C: the local player's internal temperature and current rain/water cooling for the HUD.
+ * Accumulated server state, so unlike heat sources it cannot be derived client-side.
  */
-public record PlayerInternalTempPacket(float internalTemp) implements CustomPacketPayload {
+public record PlayerInternalTempPacket(float internalTemp, float wetCooling) implements CustomPacketPayload {
 
     public static final Type<PlayerInternalTempPacket> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath("terrainlab", "player_internal_temp"));
 
     public static final StreamCodec<FriendlyByteBuf, PlayerInternalTempPacket> STREAM_CODEC =
             StreamCodec.of(
-                    (buf, packet) -> buf.writeFloat(packet.internalTemp),
-                    buf -> new PlayerInternalTempPacket(buf.readFloat())
+                    (buf, packet) -> {
+                        buf.writeFloat(packet.internalTemp);
+                        buf.writeFloat(packet.wetCooling);
+                    },
+                    buf -> new PlayerInternalTempPacket(buf.readFloat(), buf.readFloat())
             );
 
     @Override
@@ -27,8 +30,9 @@ public record PlayerInternalTempPacket(float internalTemp) implements CustomPack
     }
 
     public static void handle(PlayerInternalTempPacket packet, IPayloadContext context) {
-        context.enqueueWork(() ->
-                com.terrainlab.client.ClientInternalTempState.setInternalTemp(packet.internalTemp())
-        );
+        context.enqueueWork(() -> {
+            com.terrainlab.client.ClientInternalTempState.setInternalTemp(packet.internalTemp());
+            com.terrainlab.client.ClientInternalTempState.setWetCooling(packet.wetCooling());
+        });
     }
 }

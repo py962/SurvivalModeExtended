@@ -62,6 +62,9 @@ public final class WeatherConstants {
     public static final double LOCAL_DEFAULT_WET_SEASON_PERCENT = 20.0;
     public static final double LOCAL_DEFAULT_DRY_SEASON_PERCENT = 40.0;
 
+    /** Ordinary biomes cold enough to snow get a little more of it in autumn and winter. */
+    public static final double LOCAL_SNOW_WET_SEASON_PERCENT = 30.0;
+
 
     // =========================================================
     // GENERAL SETTINGS
@@ -96,10 +99,15 @@ public final class WeatherConstants {
 
     public static final float SANDSTORM_SHELTERED_FACTOR = 0.25F;
 
-    public static final int SAND_LAYERS_NORMAL_MAX = 2;
-    public static final int SAND_LAYERS_SEVERE_MAX = 4;
+    public static final int SAND_LAYERS_NORMAL_MAX = 1;
+    public static final int SAND_LAYERS_SEVERE_MAX = 2;
+    /** In a severe storm, 1 in this many sand hits on a layer adds a second layer. */
+    public static final int SAND_LAYER_STACK_CHANCE = 4;
 
+    /** 1 in this many random ticks erodes an exposed layer while it rains without a storm. */
     public static final int SAND_LAYER_EROSION_CHANCE = 4;
+    /** Same, on clear days. */
+    public static final int SAND_LAYER_CLEAR_EROSION_CHANCE = 1;
 
     public static final int STORM_HUSK_INTERVAL_TICKS = 200;
     public static final int STORM_HUSK_MIN_DISTANCE = 24;

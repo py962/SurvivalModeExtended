@@ -19,8 +19,10 @@ import java.util.function.Supplier;
  * @param durability  maximum damage and axe-disable recovery
  * @param lightness   raise speed and extra energy drain while raised
  * @param autoblock   auto-blocks a melee/projectile hit while held but not raised, then waits 10/5/3/1s
- * @param magic       ward against potions, clouds, dragon's breath, auras and guardian lasers: 2 = half,
- *                    3 = three-quarters, 4 = all (lasers only while raised, the rest while held)
+ * @param magic       ward against potions, clouds, dragon's breath, auras and guardian lasers while raised:
+ *                    2 = half, 3 = three-quarters, 4 = all; a lowered Magic 4 shield autoblocks splashes,
+ *                    clouds and lasers instead, on the autoblock cooldown. Magic 4 also halves a Warden's
+ *                    sonic boom, raised within cover or by autoblock
  * @param fire        fire/lava/fireball damage reduction while raised
  * @param cover       arc a raised shield blocks, for every attack: 90/135/180/270/360 degrees
  */
@@ -45,7 +47,7 @@ public record ShieldStats(
     private static final float[] MAGIC_WARD = {0.0f, 0.0f, 0.5f, 0.75f, 1.0f};
     private static final int[] MAX_DAMAGE = {36, 186, 336, 486, 700};
     private static final float[] DISABLE_COOLDOWN_SCALE = {1.3f, 1.15f, 1.0f, 0.6f, 0.0f};
-    private static final float[] THORNS_DAMAGE = {0.0f, 1.0f, 2.0f, 4.0f, 8.0f};
+    private static final float[] THORNS_DAMAGE = {0.0f, 1.0f, 2.0f, 4.0f, 10.0f};
     private static final int[] AUTO_BLOCK_COOLDOWN_TICKS = {0, 200, 100, 60, 20};
 
     private static int tier(int rating) {
@@ -97,7 +99,7 @@ public record ShieldStats(
         return COVER_HALF_ANGLE_DEGREES[tier(cover)];
     }
 
-    /** Damage dealt to a melee attacker whose hit a raised shield blocks: 1/2/4/8 for thorns 1-4. */
+    /** Damage dealt to a melee attacker whose hit a raised shield blocks: 1/2/4/10 for thorns 1-4. */
     public float thornsDamage() {
         return THORNS_DAMAGE[tier(thorns)];
     }
@@ -112,7 +114,7 @@ public record ShieldStats(
         return MAGIC_WARD[tier(magic)];
     }
 
-    /** Magic 4: potions, clouds, breath and auras are warded whenever the shield is held. */
+    /** Magic 4: a lowered shield autoblocks a splash or cloud (damage and effects together). */
     public boolean magicWardWhileLowered() {
         return magic >= 4;
     }

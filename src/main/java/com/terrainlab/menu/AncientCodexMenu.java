@@ -132,6 +132,13 @@ public class AncientCodexMenu extends AbstractContainerMenu {
         }
     }
 
+    /** A failed attempt always clears the selection, otherwise three stuck glyphs block every further click. */
+    private void fail(Player player, int mask) {
+        blockEntity.resetGlyphs();
+        blockEntity.setChanged();
+        sendResult(player, false, mask);
+    }
+
     private int selectionMask() {
         // Read the flags directly: getSelectedIndices() pads with 0, which would mark glyph 0 as selected.
         boolean[] selected = blockEntity.getSelectedGlyphs();
@@ -151,24 +158,23 @@ public class AncientCodexMenu extends AbstractContainerMenu {
 
         if (book.isEmpty() || !book.is(Items.BOOK)) {
             // TerrainLab.LOGGER.info("No book in slot: {}", book);
-            sendResult(player, false, mask);
+            fail(player, mask);
             return;
         }
         if (lapis.isEmpty() || !lapis.is(Items.LAPIS_LAZULI)) {
             // TerrainLab.LOGGER.info("No lapis in slot: {}", lapis);
-            sendResult(player, false, mask);
+            fail(player, mask);
             return;
         }
         if (player.experienceLevel < XP_COST) {
             // TerrainLab.LOGGER.info("Not enough XP: {} < {}", player.experienceLevel, XP_COST);
             player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("ancient_codex.not_enough_xp"));
-            blockEntity.resetGlyphs();
-            sendResult(player, false, mask);
+            fail(player, mask);
             return;
         }
         if (!blockEntity.getItem(SLOT_OUTPUT).isEmpty()) {
             // TerrainLab.LOGGER.info("Output slot not empty");
-            sendResult(player, false, mask);
+            fail(player, mask);
             return;
         }
 
@@ -191,9 +197,7 @@ public class AncientCodexMenu extends AbstractContainerMenu {
 
             // Nothing is charged when the combination has no enchantment.
             if (enchantment.isEmpty()) {
-                blockEntity.resetGlyphs();
-                blockEntity.setChanged();
-                sendResult(player, false, mask);
+                fail(player, mask);
                 return;
             }
 
@@ -216,6 +220,14 @@ public class AncientCodexMenu extends AbstractContainerMenu {
 
         blockEntity.resetGlyphs();
         blockEntity.setChanged();
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (!player.level().isClientSide()) {
+            blockEntity.resetGlyphs();
+        }
     }
 
     @Override

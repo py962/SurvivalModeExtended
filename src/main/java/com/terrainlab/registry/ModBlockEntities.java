@@ -60,6 +60,14 @@ public class ModBlockEntities {
                             ModBlocks.POTION_CAULDRON.get()
                     ));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.terrainlab.blockentity.FrostCauldronBlockEntity>> FROST_CAULDRON_BE =
+            BLOCK_ENTITIES.register("frost_cauldron", () ->
+                    new BlockEntityType<>(
+                            com.terrainlab.blockentity.FrostCauldronBlockEntity::new,
+                            false,
+                            ModBlocks.FROST_CAULDRON.get()
+                    ));
+
     // One shared type for all custom conduit blocks (Breath uses vanilla's conduit);
     // the block entity derives its variant from the block.
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CelestialConduitBlockEntity>> CELESTIAL_CONDUIT_BE =

@@ -53,7 +53,8 @@ public abstract class SeasonalPrecipitationTickMixin {
         }
 
         if (self.isRaining()) {
-            if (Sandstorm.isSandstormBiome(self, blockpos)) {
+            // Only while dust is actually blowing, and less often in lighter storms.
+            if (Sandstorm.isActiveAt(self, blockpos) && self.getRandom().nextFloat() < Sandstorm.strength(self, 1.0F)) {
                 terrainlab$addSandLayer(self, blockpos);
             }
 
@@ -105,7 +106,7 @@ public abstract class SeasonalPrecipitationTickMixin {
 
         if (state.getBlock() instanceof SandLayerBlock) {
             int layers = state.getValue(SandLayerBlock.LAYERS);
-            if (layers < max) {
+            if (layers < max && level.getRandom().nextInt(WeatherConstants.SAND_LAYER_STACK_CHANCE) == 0) {
                 BlockState grown = state.setValue(SandLayerBlock.LAYERS, layers + 1);
                 Block.pushEntitiesUp(state, grown, level, pos);
                 level.setBlockAndUpdate(pos, grown);

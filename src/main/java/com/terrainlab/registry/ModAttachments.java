@@ -229,6 +229,13 @@ public class ModAttachments {
                             .serialize(UUIDUtil.CODEC.optionalFieldOf("mount_owner"))
                             .build());
 
+    // Marks a Trappers Lodge wolf, which can never be tamed (TrapperWolves). Serialized.
+    public static final Supplier<AttachmentType<Boolean>> TRAPPER_WOLF =
+            ATTACHMENT_TYPES.register("trapper_wolf", () ->
+                    AttachmentType.builder(() -> false)
+                            .serialize(Codec.BOOL.fieldOf("trapper_wolf"), marked -> marked)
+                            .build());
+
     // Villager thermal state (cold/hot/comfortable); recomputed on the next staggered read.
     public static final Supplier<AttachmentType<VillagerThermalState>> VILLAGER_THERMAL_STATE =
             ATTACHMENT_TYPES.register("villager_thermal_state", () ->
@@ -536,6 +543,16 @@ public class ModAttachments {
                                             (Map<UUID, Integer> map) -> new HashMap<UUID, Integer>(map),
                                             (HashMap<UUID, Integer> map) -> (Map<UUID, Integer>) map)
                                     .fieldOf("permanent"), map -> !map.isEmpty())
+                            .build());
+
+    // Whether looking through a spyglass raises this player's render distance (/terrainlab spyglass farview).
+    // Synced to that player only, for SpyglassViewBoost.
+    public static final Supplier<AttachmentType<Boolean>> SPYGLASS_FAR_VIEW =
+            ATTACHMENT_TYPES.register("spyglass_far_view", () ->
+                    AttachmentType.builder(() -> false)
+                            .serialize(Codec.BOOL.fieldOf("spyglass_far_view"))
+                            .sync((holder, to) -> holder == to, ByteBufCodecs.BOOL)
+                            .copyOnDeath()
                             .build());
 
     public static void register(IEventBus eventBus) {

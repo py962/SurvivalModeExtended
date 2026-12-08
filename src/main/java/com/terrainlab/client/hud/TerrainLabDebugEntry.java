@@ -68,9 +68,11 @@ public class TerrainLabDebugEntry implements DebugScreenEntry {
                 + ", "
                 + formatSeasonName(season.name()));
 
+        float wetCooling = ClientInternalTempState.getWetCooling();
         displayer.addLine("TerrainLab Local Temp: "
-                + String.format("%.1f", ambient)
-                + "C");
+                + String.format("%.1f", ambient + wetCooling)
+                + "C"
+                + (wetCooling < -0.05F ? String.format(" (wet %.1fC)", wetCooling) : ""));
 
         displayer.addLine("TerrainLab Body Temp: "
                 + String.format("%.1f", bodyTemp)

@@ -15,6 +15,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import com.terrainlab.registry.ModItems;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -128,9 +129,7 @@ public final class RecipeDimensionIndex {
         add(
                 nether,
 
-                Items.NETHERRACK,
                 Items.SOUL_SAND,
-                Items.SOUL_SOIL,
 
                 Items.NETHER_BRICK,
                 Items.NETHER_BRICKS,
@@ -163,10 +162,6 @@ public final class RecipeDimensionIndex {
                 Items.CRIMSON_BUTTON,
                 Items.WARPED_BUTTON,
 
-                Items.NETHER_WART,
-                Items.NETHER_WART_BLOCK,
-                Items.WARPED_WART_BLOCK,
-
                 Items.BLAZE_ROD,
                 Items.BLAZE_POWDER,
                 Items.GHAST_TEAR,
@@ -189,7 +184,7 @@ public final class RecipeDimensionIndex {
                 Items.WITHER_SKELETON_SKULL,
                 Items.PIGLIN_HEAD,
 
-                Items.CRYING_OBSIDIAN
+                Items.NETHER_STAR
 
         );
 
@@ -216,7 +211,12 @@ public final class RecipeDimensionIndex {
                 Items.DRAGON_BREATH,
                 Items.DRAGON_HEAD,
                 Items.SHULKER_SHELL,
-                Items.ELYTRA
+                Items.ELYTRA,
+
+                ModItems.ENDERVINE.get(),
+                ModItems.ENDERWOOD.get(),
+                ModItems.VOID_GLASS.get(),
+                ModItems.VOID_SHARDS.get()
 
         );
 

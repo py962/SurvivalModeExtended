@@ -10,21 +10,21 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Granite Golem: built from a T of granite capped with a carved pumpkin, and follows
- * nearby players holding gravel, stepping up or breaking through blocks in its way.
+ * Granite Golem: built from an upright T of granite capped with a carved pumpkin or jack o'lantern,
+ * and follows nearby players holding gravel, stepping up or breaking through blocks in its way.
  */
 public class ModGraniteGolemHandler {
 
@@ -32,33 +32,11 @@ public class ModGraniteGolemHandler {
     private static final double FOLLOW_RANGE = 32.0;
     private static final double STOP_DISTANCE = 3.0;
 
-    @SubscribeEvent
-    public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-
-        BlockPos pos = event.getPos();
-        BlockState placed = event.getPlacedBlock();
-
-        if (!placed.is(Blocks.CARVED_PUMPKIN)) return;
-
-        // TerrainLab.LOGGER.info("Carved pumpkin placed at {} - checking pattern", pos);
-
-        BlockPos centre = pos.below();
-        BlockPos stem = centre.below();
-
-        // TerrainLab.LOGGER.info("  centre: {}", level.getBlockState(centre).getBlock().getDescriptionId());
-        // TerrainLab.LOGGER.info("  stem: {}", level.getBlockState(stem).getBlock().getDescriptionId());
-        // TerrainLab.LOGGER.info("  west: {}", level.getBlockState(centre.west()).getBlock().getDescriptionId());
-        // TerrainLab.LOGGER.info("  east: {}", level.getBlockState(centre.east()).getBlock().getDescriptionId());
-        // TerrainLab.LOGGER.info("  north: {}", level.getBlockState(centre.north()).getBlock().getDescriptionId());
-        // TerrainLab.LOGGER.info("  south: {}", level.getBlockState(centre.south()).getBlock().getDescriptionId());
-
-        if (isGraniteGolemPattern(level, pos)) {
-            // TerrainLab.LOGGER.info("Pattern matched! Spawning granite golem.");
-            spawnGraniteGolem(level, pos);
-        } else {
-            // TerrainLab.LOGGER.info("Pattern did not match.");
-        }
+    /** Called when a carved pumpkin or jack o'lantern appears; spawns the golem if it caps a granite T. */
+    public static boolean trySpawn(ServerLevel level, BlockPos pumpkinPos) {
+        if (!isGraniteGolemPattern(level, pumpkinPos)) return false;
+        spawnGraniteGolem(level, pumpkinPos);
+        return true;
     }
 
     @SubscribeEvent
@@ -144,7 +122,7 @@ public class ModGraniteGolemHandler {
         golem.yBodyRot = yaw;
     }
 
-    private static boolean isGraniteGolemPattern(ServerLevel level, BlockPos pumpkinPos) {
+    public static boolean isGraniteGolemPattern(BlockGetter level, BlockPos pumpkinPos) {
         BlockPos centre = pumpkinPos.below();
         BlockPos stem = centre.below();
 
@@ -159,7 +137,7 @@ public class ModGraniteGolemHandler {
         return false;
     }
 
-    private static boolean isGranite(ServerLevel level, BlockPos pos) {
+    private static boolean isGranite(BlockGetter level, BlockPos pos) {
         return level.getBlockState(pos).is(Blocks.GRANITE)
                 || level.getBlockState(pos).is(Blocks.POLISHED_GRANITE);
     }

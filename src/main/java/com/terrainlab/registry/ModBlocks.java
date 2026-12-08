@@ -249,6 +249,14 @@ public class ModBlocks {
                                     .setId(net.minecraft.resources.ResourceKey.create(
                                             net.minecraft.core.registries.Registries.BLOCK, id))));
 
+    // Powder snow cauldron cracking stone; turns back into a powder snow cauldron once empty.
+    public static final DeferredBlock<com.terrainlab.block.FrostCauldronBlock> FROST_CAULDRON =
+            BLOCKS.register("frost_cauldron", id ->
+                    new com.terrainlab.block.FrostCauldronBlock(
+                            BlockBehaviour.Properties.ofLegacyCopy(Blocks.POWDER_SNOW_CAULDRON)
+                                    .setId(net.minecraft.resources.ResourceKey.create(
+                                            net.minecraft.core.registries.Registries.BLOCK, id))));
+
     // Sandstorm sand layers. Properties mirror vanilla's snow layer (replaceable, never solid so the
     // motion-blocking heightmap looks through them, shovel for drops).
     public static final DeferredBlock<com.terrainlab.block.SandLayerBlock> SAND_LAYER =

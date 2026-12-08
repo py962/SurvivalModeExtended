@@ -1,5 +1,6 @@
 package com.terrainlab.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.terrainlab.menu.ReplicatorMenu;
 import com.terrainlab.network.ReplicatorPulsePacket;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -204,7 +205,7 @@ public class ReplicatorScreen extends AbstractContainerScreen<ReplicatorMenu> {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean consumed) {
-        if (!consumed && event.button() == 0 && isOverButton(event.x(), event.y())) {
+        if (!consumed && event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverButton(event.x(), event.y())) {
             pressTicks = PRESS_TICKS;
             if (minecraft != null) {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, 1.0F));

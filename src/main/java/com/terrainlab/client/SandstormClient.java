@@ -42,6 +42,13 @@ public final class SandstormClient {
 
     private static final float GRAINS_PER_TICK = 40.0F;
     private static final float PUFFS_PER_TICK = 3.0F;
+    /** Puffs never drop below this storm level, so even a light storm shows drifting dust. */
+    private static final float MIN_PUFF_LEVEL = 0.6F;
+    /** Gusts: a short burst of extra sand every few seconds, at any storm level. */
+    private static final int GUST_MIN_GAP = 60;
+    private static final int GUST_MAX_GAP = 140;
+    private static final int GUST_LENGTH = 20;
+    private static final float GUST_MIN_LEVEL = 0.5F;
     private static final double SPAWN_HALF_WIDTH = 20.0;
 
     // Targets (sampled) and smoothed values.
@@ -56,6 +63,8 @@ public final class SandstormClient {
 
     private static @Nullable SandstormSoundInstance sound;
     private static int soundRetryCooldown;
+    private static int gustTicks;
+    private static int gustCooldown = GUST_MIN_GAP;
 
     private SandstormClient() {
     }
@@ -164,14 +173,16 @@ public final class SandstormClient {
     private static void spawnParticles(ClientLevel level, Player player, float outdoor) {
         RandomSource random = level.getRandom();
         Vec3 wind = Sandstorm.windDirection(level.getGameTime());
-        float speed = 0.3F + 0.4F * severity();
+        float gust = tickGust(random);
+        float speed = (0.3F + 0.4F * severity()) * (1.0F + 0.5F * gust);
 
         // Start a little upwind so the sand streams past the player.
         double cx = player.getX() - wind.x * 8.0;
         double cz = player.getZ() - wind.z * 8.0;
 
-        int grains = count(random, outdoor * GRAINS_PER_TICK);
-        int puffs = count(random, outdoor * PUFFS_PER_TICK);
+        float gustLevel = Math.max(outdoor, GUST_MIN_LEVEL) * gust;
+        int grains = count(random, (outdoor + 2.0F * gustLevel) * GRAINS_PER_TICK);
+        int puffs = count(random, (Math.max(outdoor, MIN_PUFF_LEVEL) + 4.0F * gustLevel) * PUFFS_PER_TICK);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < grains + puffs; i++) {
@@ -195,6 +206,19 @@ public final class SandstormClient {
                     (random.nextDouble() - 0.35) * 0.04,
                     wind.z * v + (random.nextDouble() - 0.5) * 0.04);
         }
+    }
+
+    /** Gust strength 0..1 this tick: a smooth rise and fall over GUST_LENGTH ticks, then a random gap. */
+    private static float tickGust(RandomSource random) {
+        if (gustTicks > 0) {
+            gustTicks--;
+            return Mth.sin((float) Math.PI * gustTicks / GUST_LENGTH);
+        }
+        if (--gustCooldown <= 0) {
+            gustTicks = GUST_LENGTH;
+            gustCooldown = Mth.nextInt(random, GUST_MIN_GAP, GUST_MAX_GAP);
+        }
+        return 0.0F;
     }
 
     /** Whole part, plus one more with the fractional part as the chance. */
@@ -230,6 +254,8 @@ public final class SandstormClient {
         stormLevel = 0.0F;
         thunderLevel = 0.0F;
         sound = null;
+        gustTicks = 0;
+        gustCooldown = GUST_MIN_GAP;
     }
 
     @SubscribeEvent
