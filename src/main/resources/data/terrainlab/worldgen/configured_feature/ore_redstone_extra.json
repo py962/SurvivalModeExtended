@@ -15,6 +15,18 @@
           "predicate_type": "minecraft:block_match",
           "block": "minecraft:gravel"
         }
+      },
+      {
+        "state": {
+          "Name": "minecraft:redstone_ore",
+          "Properties": {
+            "lit": "false"
+          }
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "minecraft:sand"
+        }
       }
     ]
   }

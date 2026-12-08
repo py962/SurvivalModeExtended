@@ -318,7 +318,8 @@ public class HouseboatEntity extends Boat {
 
     /**
      * Lifts the boat onto ice it runs into from the water, so it can carry on across a frozen
-     * surface. Runs on the controlling client too, as boat movement is client-driven.
+     * surface. Climbs towards the lead holder when towed, otherwise the way the boat faces. Runs on
+     * the controlling client too, as boat movement is client-driven.
      */
     private void climbOntoIce() {
         if (!this.horizontalCollision) return;
@@ -327,7 +328,13 @@ public class HouseboatEntity extends Boat {
         if (!level().getFluidState(bottom).is(net.minecraft.tags.FluidTags.WATER)) return;
 
         float yawRad = this.getYRot() * (float) (Math.PI / 180.0);
-        Vec3 forward = new Vec3(-net.minecraft.util.Mth.sin(yawRad), 0, net.minecraft.util.Mth.cos(yawRad)).scale(0.3);
+        Vec3 direction = new Vec3(-net.minecraft.util.Mth.sin(yawRad), 0, net.minecraft.util.Mth.cos(yawRad));
+        Entity holder = this.getControllingPassenger() == null ? this.getLeashHolder() : null;
+        if (holder != null) {
+            Vec3 towards = new Vec3(holder.getX() - this.getX(), 0, holder.getZ() - this.getZ());
+            if (towards.lengthSqr() > 1.0E-4) direction = towards.normalize();
+        }
+        Vec3 forward = direction.scale(0.3);
         AABB ahead = box.move(forward);
 
         double top = Double.NEGATIVE_INFINITY;
@@ -349,7 +356,8 @@ public class HouseboatEntity extends Boat {
         for (Entity rider : this.getPassengers()) {
             if (!level().noCollision(rider, rider.getBoundingBox().move(forward).move(0, lift, 0))) return;
         }
-        this.setPos(this.getX(), this.getY() + lift, this.getZ());
+        // Step forward as well as up, so the boat rests on the ice instead of dropping back.
+        this.setPos(this.getX() + forward.x, this.getY() + lift, this.getZ() + forward.z);
     }
 
     @Override

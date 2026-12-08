@@ -35,6 +35,9 @@ public final class PlayerInternalTemperature {
     private static final ResourceKey<DamageType> HEATSTROKE = ResourceKey.create(Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(TerrainLab.MODID, "heatstroke"));
 
+    /** Rain/water cooling last sent to each player's local readout. */
+    private static final java.util.Map<java.util.UUID, Float> SHOWN_COOLING = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Wetness when fully exposed to rain; -10C of cooling at COOLING_STRENGTH 20C. */
     private static final float RAIN_WETNESS = 0.5F;
 
@@ -160,11 +163,18 @@ public final class PlayerInternalTemperature {
 
         WaterDrinkHandler.tick(player);
 
-        if (player.level().getGameTime() % 10 == 0) {
+        // The local readout shows only current water or rain, so it switches the moment either starts or
+        // stops, though the body keeps drying off gradually. Sent at once whenever that changes.
+        float shownCooling = (float) WaterImmersionEffect.coolingContribution(
+                immersedNow ? 1.0F : (fullyExposedToRain && !furWorn ? RAIN_WETNESS : 0.0F));
+        Float lastShown = SHOWN_COOLING.put(player.getUUID(), shownCooling);
+        boolean shownChanged = lastShown == null || lastShown != shownCooling;
+        if (shownChanged || player.level().getGameTime() % 10 == 0) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
                     player,
                     new com.terrainlab.network.PlayerInternalTempPacket(
-                            (float) internalTemp
+                            (float) internalTemp,
+                            shownCooling
                     )
             );
         }

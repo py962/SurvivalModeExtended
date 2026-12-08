@@ -76,7 +76,7 @@ public final class ShieldDefinitions {
             "azalea_shield",
             "Azalea Shield",
             () -> com.terrainlab.registry.ModItems.AZALEA_PLANKS.get(),
-            2, 2, 1, 2, 2, 4, 0, 2
+            2, 0, 2, 2, 3, 4, 0, 2
         ),
         new ShieldStats(
             "jungle_shield",

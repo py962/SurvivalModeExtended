@@ -4,6 +4,7 @@
   "package": "com.terrainlab.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CarvedPumpkinGraniteGolemMixin",
     "MobEffectAiMixin",
     "BrainBlindMixin",
     "BaseFireBlockShieldMixin",
@@ -36,6 +37,7 @@
     "MapItemCentredZoomMixin",
     "MapItemZoomDetailMixin",
     "CauldronDripHeatMixin",
+    "PowderSnowCauldronHopperMixin",
     "EntityRiderHeadroomMixin",
     "MapItemSavedDataBannersAccessor",
     "DispenserBlockInvoker",
@@ -123,6 +125,7 @@
     "BeaconMenuWeatherRodMixin",
     "NautilusDepthStriderMixin",
     "HorseSwimDepthMixin",
+    "LivingEntitySwimClimbOutMixin",
     "MerchantContainerTrailTraderMixin",
     "VillagerMoodSoundMixin",
     "ItemCostEnchantedMixin",

@@ -90,6 +90,13 @@ public final class SeasonalPrecipitation {
                         season.visualSeason()
                 );
 
+        // Keep the river's blended temperature profile for deciding
+        // whether precipitation falls as rain or snow.
+        Biome.Precipitation type = rainOrSnow(level, pos, season, isDay);
+        if (type == Biome.Precipitation.SNOW && !isDrySeason(season.visualSeason())) {
+            localPercent = Math.max(localPercent, WeatherConstants.LOCAL_SNOW_WET_SEASON_PERCENT);
+        }
+
         if (!passesLocalPrecipitationRoll(
                 level,
                 precipitationBiomeId,
@@ -99,9 +106,7 @@ public final class SeasonalPrecipitation {
             return Biome.Precipitation.NONE;
         }
 
-        // Keep the river's blended temperature profile for deciding
-        // whether precipitation falls as rain or snow.
-        return rainOrSnow(level, pos, season, isDay);
+        return type;
     }
 
     /**

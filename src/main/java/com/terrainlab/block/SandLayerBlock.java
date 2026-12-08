@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * <ul>
  *   <li>no melting by light;</li>
  *   <li>wind erosion: in an arid biome, outside a storm and open to the sky, random ticks
- *       occasionally remove a layer. Covered layers and layers outside arid biomes never erode.</li>
+ *       remove a layer, faster on clear days. Covered layers and layers outside arid biomes never erode.</li>
  * </ul>
  * Copied rather than extended because SnowLayerBlock's codec is typed to SnowLayerBlock.
  */
@@ -116,7 +116,10 @@ public class SandLayerBlock extends Block {
     /** Wind erosion. */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(WeatherConstants.SAND_LAYER_EROSION_CHANCE) != 0
+        int chance = level.isRaining()
+                ? WeatherConstants.SAND_LAYER_EROSION_CHANCE
+                : WeatherConstants.SAND_LAYER_CLEAR_EROSION_CHANCE;
+        if (random.nextInt(chance) != 0
                 || !Sandstorm.isSandstormBiome(level, pos)
                 || Sandstorm.isActiveAt(level, pos)
                 || !level.canSeeSky(pos.above())) {

@@ -1,6 +1,10 @@
 
 package com.terrainlab.menu;
 
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.level.block.Blocks;
+
 import com.terrainlab.registry.ModMenuTypes;
 import com.terrainlab.village.VillageInfoSnapshot;
 import com.terrainlab.village.VillageTier;
@@ -16,20 +20,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Read-only menu for the bell-click village info screen.
+ * Read-only menu for the village info book opened from a lectern.
  * Has no slots; the village snapshot is sent once in the open-menu buffer.
  * Reopen to refresh.
  */
 public class VillageInfoMenu extends AbstractContainerMenu {
 
     private final VillageInfoSnapshot.Snapshot snapshot;
+    /** The lectern it was opened from; server side only. */
+    private final @Nullable BlockPos lectern;
 
     /**
      * Client-side reconstruction: called by the MenuType factory
      * registered in ModMenuTypes.
      */
     public VillageInfoMenu(int id, Inventory inventory, FriendlyByteBuf buf) {
-        this(id, inventory, readSnapshot(buf));
+        this(id, inventory, readSnapshot(buf), null);
     }
 
     /**
@@ -39,10 +45,12 @@ public class VillageInfoMenu extends AbstractContainerMenu {
     public VillageInfoMenu(
             int id,
             Inventory inventory,
-            VillageInfoSnapshot.Snapshot snapshot
+            VillageInfoSnapshot.Snapshot snapshot,
+            @Nullable BlockPos lectern
     ) {
         super(ModMenuTypes.VILLAGE_INFO_MENU.get(), id);
         this.snapshot = snapshot;
+        this.lectern = lectern;
     }
 
     public VillageInfoSnapshot.Snapshot getSnapshot() {
@@ -56,9 +64,8 @@ public class VillageInfoMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        BlockPos bellPos = snapshot.bellPos();
-        return bellPos == null
-                || player.blockPosition().distSqr(bellPos) < 400.0;
+        return lectern == null
+                || stillValid(ContainerLevelAccess.create(player.level(), lectern), player, Blocks.LECTERN);
     }
 
     public static void writeSnapshot(

@@ -11,14 +11,14 @@
               "add": false,
               "count": {
                 "type": "minecraft:uniform",
-                "max": 3.0,
-                "min": 1.0
+                "max": 8.0,
+                "min": 4.0
               },
               "function": "minecraft:set_count"
             }
           ],
           "name": "minecraft:diamond",
-          "weight": 3
+          "weight": 10
         },
         {
           "type": "minecraft:item",
@@ -27,8 +27,8 @@
               "add": false,
               "count": {
                 "type": "minecraft:uniform",
-                "max": 5.0,
-                "min": 1.0
+                "max": 10.0,
+                "min": 4.0
               },
               "function": "minecraft:set_count"
             }
@@ -44,13 +44,13 @@
               "count": {
                 "type": "minecraft:uniform",
                 "max": 7.0,
-                "min": 2.0
+                "min": 3.0
               },
               "function": "minecraft:set_count"
             }
           ],
           "name": "minecraft:gold_ingot",
-          "weight": 15
+          "weight": 10
         },
         {
           "type": "minecraft:item",
@@ -130,7 +130,7 @@
             }
           ],
           "name": "minecraft:leather",
-          "weight": 3
+          "weight": 20
         },
         {
           "type": "minecraft:item",
@@ -142,18 +142,8 @@
               "id": "minecraft:night_vision"
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "minecraft:enchant_with_levels",
-              "levels": 30.0,
-              "options": "#minecraft:on_random_loot"
-            }
-          ],
-          "name": "minecraft:book"
         }
+
       ],
       "rolls": {
         "type": "minecraft:uniform",
@@ -182,6 +172,24 @@
       ],
       "rolls": 1.0
     },
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+                {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": 2.0,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "terrainlab:diamond_upgrade_smithing_template"
+        }
+      ],
+      "rolls": 1.0
+    },
+
     {
       "bonus_rolls": 0.0,
       "rolls": 1.0,

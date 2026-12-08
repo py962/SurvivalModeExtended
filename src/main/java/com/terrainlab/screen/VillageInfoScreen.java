@@ -7,8 +7,9 @@ import com.terrainlab.village.VillageInfoSnapshot;
 import com.terrainlab.village.VillagerThermalState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -17,36 +18,46 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Village info panel opened from the bell: summary lines (population and tier, happiness and trade points,
- * next-tier requirements coloured met/unmet) above a scrollable villager list. The list shows as many rows
- * as fit (up to {@code MAX_VISIBLE_ROWS}); trimmed cells show their full text as a tooltip.
+ * Village info as an open book, opened from a lectern: the left page holds the summary (population,
+ * tier, happiness, trade points and next-tier requirements coloured met/unmet), the right page the
+ * villager list, turned with the vanilla page arrows. Both pages are vanilla's book page, the left
+ * one mirrored. Trimmed text shows in full as a tooltip.
  */
 public class VillageInfoScreen extends AbstractContainerScreen<VillageInfoMenu> {
 
-    private static final int PANEL_WIDTH = 280;
-    private static final int PADDING = 8;
-    private static final int LINE = 11;                 // summary line spacing
+    private static final Identifier BOOK = Identifier.withDefaultNamespace("textures/gui/book.png");
 
-    private static final int LIST_HEADER_Y = 58;        // from topPos
-    private static final int LIST_TOP_Y = LIST_HEADER_Y + 12;
-    private static final int ROW_HEIGHT = 11;
-    private static final int MIN_VISIBLE_ROWS = 4;
-    private static final int MAX_VISIBLE_ROWS = 20;
+    // The page in book.png: u 20-166, v 1-181; text sits 16 px in from the bound edge, 114 px wide.
+    private static final int PAGE_U = 20;
+    private static final int PAGE_V = 1;
+    private static final int PAGE_W = 146;
+    private static final int PAGE_H = 180;
+    private static final int SPINE_OVERLAP = 3;
+    private static final int TEXT_INSET = 16;
+    private static final int TEXT_WIDTH = 114;
 
-    private static final int SCROLLBAR_WIDTH = 6;
-    private static final int COLUMN_GAP = 6;
-    private static final int PROFESSION_WIDTH = 108;
-    private static final int LEVEL_WIDTH = 22;
+    private static final int BOOK_WIDTH = 2 * (PAGE_W - SPINE_OVERLAP);
+    private static final int HEADER_Y = 14;
+    private static final int BODY_Y = 30;
+    private static final int LINE = 10;
+    private static final int VILLAGER_HEIGHT = 20;
+    private static final int VILLAGERS_PER_PAGE = 6;
+    private static final int ARROW_Y = 156;
 
-    private int visibleRows;
-    private int scrollOffset;
-    private boolean draggingThumb;
-    private double dragStartY;
-    private int dragStartOffset;
+    private static final int INK = 0xFF000000;
+    private static final int FADED_INK = 0xFF6B5A48;
+    private static final int RULE = 0x40000000;
+    private static final int MET = 0xFF1E7B1E;
+    private static final int UNMET = 0xFFB02020;
+
+    private int page;
+    private PageButton forwardButton;
+    private PageButton backButton;
 
     public VillageInfoScreen(VillageInfoMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, villageTitle(menu.getSnapshot()));
-        this.imageWidth = PANEL_WIDTH;
+        this.imageWidth = BOOK_WIDTH;
+        this.imageHeight = PAGE_H;
         // No inventory slots, so hide the vanilla "Inventory" label.
         this.inventoryLabelY = -1000;
     }
@@ -55,9 +66,7 @@ public class VillageInfoScreen extends AbstractContainerScreen<VillageInfoMenu> 
      * Creates the title using Minecraft's biome-to-villager-type mapping,
      * already resolved and transmitted in the village snapshot.
      */
-    private static Component villageTitle(
-            VillageInfoSnapshot.Snapshot snapshot
-    ) {
+    private static Component villageTitle(VillageInfoSnapshot.Snapshot snapshot) {
         String type = snapshot.villageType();
         String fallback = switch (type) {
             case "plains" -> "Plains Village";
@@ -71,243 +80,203 @@ public class VillageInfoScreen extends AbstractContainerScreen<VillageInfoMenu> 
         };
 
         if (fallback == null) {
-            return Component.translatableWithFallback(
-                    "gui.terrainlab.village_info.title",
-                    "Village"
-            );
+            return Component.translatableWithFallback("gui.terrainlab.village_info.title", "Village");
         }
 
-        return Component.translatableWithFallback(
-                "gui.terrainlab.village_info.title." + type,
-                fallback
-        );
+        return Component.translatableWithFallback("gui.terrainlab.village_info.title." + type, fallback);
     }
 
     @Override
     protected void init() {
-        // Size the list to the screen before the base class centres the panel.
-        int rows = Math.max(rows().size(), 1);
-        int fit = (this.height - 20 - LIST_TOP_Y - PADDING) / ROW_HEIGHT;
-        this.visibleRows = Mth.clamp(Math.min(rows, fit), Math.min(rows, MIN_VISIBLE_ROWS), MAX_VISIBLE_ROWS);
-        this.imageHeight = LIST_TOP_Y + this.visibleRows * ROW_HEIGHT + PADDING;
-        this.scrollOffset = Mth.clamp(this.scrollOffset, 0, maxScroll());
-
         super.init();
-        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
-        this.titleLabelY = 6;
+        this.page = Mth.clamp(this.page, 0, pageCount() - 1);
+
+        int right = rightPageLeft();
+        this.backButton = addRenderableWidget(new PageButton(
+                right + 43 - PAGE_U, this.topPos + ARROW_Y, false, button -> turnPage(-1), true));
+        this.forwardButton = addRenderableWidget(new PageButton(
+                right + 116 - PAGE_U, this.topPos + ARROW_Y, true, button -> turnPage(1), true));
+        updateButtons();
     }
 
     private List<VillageInfoSnapshot.Row> rows() {
         return this.menu.getSnapshot().villagers();
     }
 
-    private int maxScroll() {
-        return Math.max(0, rows().size() - this.visibleRows);
+    private int pageCount() {
+        return Math.max(1, (rows().size() + VILLAGERS_PER_PAGE - 1) / VILLAGERS_PER_PAGE);
     }
 
-    private boolean needsScrollbar() {
-        return maxScroll() > 0;
+    private void turnPage(int step) {
+        this.page = Mth.clamp(this.page + step, 0, pageCount() - 1);
+        updateButtons();
     }
 
-    // Layout helpers, in screen coordinates.
-
-    private int listLeft() {
-        return this.leftPos + PADDING;
+    private void updateButtons() {
+        this.backButton.visible = this.page > 0;
+        this.forwardButton.visible = this.page < pageCount() - 1;
     }
 
-    private int listRight() {
-        return this.leftPos + this.imageWidth - PADDING - (needsScrollbar() ? SCROLLBAR_WIDTH + 4 : 0);
+    // Layout, in screen coordinates.
+
+    private int spineX() {
+        return this.leftPos + BOOK_WIDTH / 2;
     }
 
-    private int listTop() {
-        return this.topPos + LIST_TOP_Y;
+    private int rightPageLeft() {
+        return spineX() - SPINE_OVERLAP;
     }
 
-    private int listBottom() {
-        return listTop() + this.visibleRows * ROW_HEIGHT;
+    private int leftTextX() {
+        return spineX() + SPINE_OVERLAP - TEXT_INSET - TEXT_WIDTH;
     }
 
-    private int levelX() {
-        return listLeft() + PROFESSION_WIDTH + COLUMN_GAP;
-    }
-
-    private int statusX() {
-        return levelX() + LEVEL_WIDTH + COLUMN_GAP;
-    }
-
-    private int scrollbarX() {
-        return this.leftPos + this.imageWidth - PADDING - SCROLLBAR_WIDTH;
-    }
-
-    private int thumbHeight() {
-        int track = listBottom() - listTop();
-        return Math.max(12, track * this.visibleRows / Math.max(1, rows().size()));
-    }
-
-    private int thumbY() {
-        int track = listBottom() - listTop() - thumbHeight();
-        return listTop() + (maxScroll() == 0 ? 0 : track * this.scrollOffset / maxScroll());
+    private int rightTextX() {
+        return rightPageLeft() + TEXT_INSET;
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        int left = this.leftPos;
+
+        float u0 = PAGE_U / 256.0F;
+        float u1 = (PAGE_U + PAGE_W) / 256.0F;
+        float v0 = PAGE_V / 256.0F;
+        float v1 = (PAGE_V + PAGE_H) / 256.0F;
         int top = this.topPos;
-        int right = left + this.imageWidth;
-        int bottom = top + this.imageHeight;
+        int right = rightPageLeft();
+        int left = spineX() + SPINE_OVERLAP - PAGE_W;
+        // The left page is the same page with its u range reversed, so the binding meets in the middle.
+        graphics.blit(BOOK, left, top, left + PAGE_W, top + PAGE_H, u1, u0, v0, v1);
+        graphics.blit(BOOK, right, top, right + PAGE_W, top + PAGE_H, u0, u1, v0, v1);
 
-        graphics.fill(left, top, right, bottom, 0xE0101010);
-        graphics.fill(left, top, right, top + 1, 0xFF808080);
-        graphics.fill(left, bottom - 1, right, bottom, 0xFF808080);
-        graphics.fill(left, top, left + 1, bottom, 0xFF808080);
-        graphics.fill(right - 1, top, right, bottom, 0xFF808080);
+        drawSummaryPage(graphics);
+        drawVillagerPage(graphics, mouseX, mouseY);
+    }
 
+    private void drawSummaryPage(GuiGraphics graphics) {
         VillageInfoSnapshot.Snapshot snapshot = this.menu.getSnapshot();
+        int x = leftTextX();
+        int y = this.topPos + HEADER_Y;
 
-        int y = top + 20;
-        int summaryX = left + PADDING;
-        graphics.drawString(this.font,
-                "Villagers: " + snapshot.population() + "    Tier: " + tierLabel(snapshot.tier()),
-                summaryX, y, 0xFFFFFFFF, false);
-        y += LINE;
-        graphics.drawString(this.font,
-                "Happy: " + percent(snapshot.happiness()) + " now"
-                        + (snapshot.dayAverageHappiness() >= 0.0 ? ", " + percent(snapshot.dayAverageHappiness()) + " today" : "")
-                        + "    Points: " + snapshot.tradeQuality(),
-                summaryX, y, 0xFFFFFFFF, false);
-        y += LINE;
-        drawNextTier(graphics, snapshot, summaryX, y);
+        String title = fit(this.title.getString(), TEXT_WIDTH);
+        text(graphics, title, x + (TEXT_WIDTH - this.font.width(title)) / 2, y, INK);
+        rule(graphics, x, y + 11);
 
-        int headerY = top + LIST_HEADER_Y;
-        graphics.drawString(this.font, "Profession", listLeft(), headerY, 0xFFA0A0A0, false);
-        graphics.drawString(this.font, "Lvl", levelX(), headerY, 0xFFA0A0A0, false);
-        graphics.drawString(this.font, "Status", statusX(), headerY, 0xFFA0A0A0, false);
-        graphics.fill(left + PADDING, headerY + 10, right - PADDING, headerY + 11, 0xFF505050);
+        y = this.topPos + BODY_Y;
+        text(graphics, "Tier " + snapshot.tier().level() + " (" + tierName(snapshot.tier()) + ")", x, y, INK);
+        y += LINE;
+        text(graphics, "Villagers: " + snapshot.population(), x, y, INK);
+        y += LINE;
+        text(graphics, "Happy now: " + percent(snapshot.happiness()), x, y, INK);
+        y += LINE;
+        if (snapshot.dayAverageHappiness() >= 0.0) {
+            text(graphics, "Happy today: " + percent(snapshot.dayAverageHappiness()), x, y, INK);
+            y += LINE;
+        }
+        text(graphics, "Trade points: " + snapshot.tradeQuality(), x, y, INK);
+        y += LINE + 6;
+
+        drawNextTier(graphics, snapshot, x, y);
+    }
+
+    /**
+     * Next-tier requirements, each green when met. These are the promotion thresholds the daily
+     * tier check uses.
+     */
+    private void drawNextTier(GuiGraphics graphics, VillageInfoSnapshot.Snapshot snapshot, int x, int y) {
+        VillageTier tier = snapshot.tier();
+        if (tier == VillageTier.TIER_4_TOWN) {
+            text(graphics, "Top tier reached", x, y, MET);
+            return;
+        }
+
+        VillageTier next = tier.next();
+        VillageTierRequirements req = VillageTierRequirements.forTier(next);
+        // Promotion is judged on the day's average happiness once one exists.
+        double judged = snapshot.dayAverageHappiness() >= 0.0
+                ? snapshot.dayAverageHappiness()
+                : snapshot.happiness();
+
+        text(graphics, "Next: Tier " + next.level() + " (" + tierName(next) + ")", x, y, FADED_INK);
+        y += LINE + 2;
+        text(graphics, req.promotionPopulation() + " villagers", x + 6, y, metColor(
+                snapshot.population() >= req.promotionPopulation()));
+        y += LINE;
+        text(graphics, percent(req.promotionHappiness()) + " happy", x + 6, y, metColor(
+                judged >= req.promotionHappiness()));
+        y += LINE;
+        text(graphics, req.promotionTradeQuality() + " trade points", x + 6, y, metColor(
+                snapshot.tradeQuality() >= req.promotionTradeQuality()));
+    }
+
+    private void drawVillagerPage(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = rightTextX();
+        int y = this.topPos + HEADER_Y;
+        text(graphics, "Villagers", x, y, INK);
+        if (pageCount() > 1) {
+            String indicator = Component.translatable("book.pageIndicator", this.page + 1, pageCount()).getString();
+            text(graphics, indicator, x + TEXT_WIDTH - this.font.width(indicator), y, FADED_INK);
+        }
+        rule(graphics, x, y + 11);
 
         List<VillageInfoSnapshot.Row> rows = rows();
         if (rows.isEmpty()) {
-            graphics.drawString(this.font, "(no villagers found)", listLeft(), listTop() + 1, 0xFF808080, false);
-        } else {
-            int professionWidth = PROFESSION_WIDTH;
-            int statusWidth = listRight() - statusX();
-            int end = Math.min(rows.size(), this.scrollOffset + this.visibleRows);
+            text(graphics, "(no villagers found)", x, this.topPos + BODY_Y, FADED_INK);
+            return;
+        }
 
-            for (int i = this.scrollOffset; i < end; i++) {
-                VillageInfoSnapshot.Row row = rows.get(i);
-                int rowY = listTop() + (i - this.scrollOffset) * ROW_HEIGHT;
+        int first = this.page * VILLAGERS_PER_PAGE;
+        int end = Math.min(rows.size(), first + VILLAGERS_PER_PAGE);
+        for (int i = first; i < end; i++) {
+            VillageInfoSnapshot.Row row = rows.get(i);
+            int rowY = this.topPos + BODY_Y + (i - first) * VILLAGER_HEIGHT;
 
-                if (i % 2 == 1) {
-                    graphics.fill(listLeft() - 2, rowY - 1, listRight() + 2, rowY + ROW_HEIGHT - 1, 0x20FFFFFF);
-                }
+            String level = "Lv " + row.level();
+            int levelWidth = this.font.width(level);
+            String profession = professionName(row.professionKey());
+            String shownProfession = fit(profession, TEXT_WIDTH - levelWidth - 6);
+            text(graphics, shownProfession, x, rowY, INK);
+            text(graphics, level, x + TEXT_WIDTH - levelWidth, rowY, FADED_INK);
 
-                String profession = professionName(row.professionKey());
-                String status = statusText(row);
-                String shownProfession = fit(profession, professionWidth);
-                String shownStatus = fit(status, statusWidth);
+            String status = statusText(row);
+            String shownStatus = fit(status, TEXT_WIDTH - 6);
+            text(graphics, shownStatus, x + 6, rowY + 9, statusColor(row));
 
-                graphics.drawString(this.font, shownProfession, listLeft(), rowY + 1, 0xFFFFFFFF, false);
-                graphics.drawString(this.font, String.valueOf(row.level()), levelX(), rowY + 1, 0xFFFFFFFF, false);
-                graphics.drawString(this.font, shownStatus, statusX(), rowY + 1, statusColor(row), false);
-
-                // Full text on hover when a column had to be trimmed.
-                boolean hoverRow = mouseY >= rowY - 1 && mouseY < rowY + ROW_HEIGHT - 1;
-                if (hoverRow && mouseX >= listLeft() && mouseX < levelX() && !shownProfession.equals(profession)) {
-                    graphics.setTooltipForNextFrame(Component.literal(profession), mouseX, mouseY);
-                } else if (hoverRow && mouseX >= statusX() && mouseX < listRight() && !shownStatus.equals(status)) {
-                    graphics.setTooltipForNextFrame(Component.literal(status), mouseX, mouseY);
+            // Full text on hover when a line had to be trimmed.
+            if (mouseX >= x && mouseX < x + TEXT_WIDTH) {
+                if (mouseY >= rowY && mouseY < rowY + 9 && !shownProfession.equals(profession)) {
+                    tooltip(graphics, profession, mouseX, mouseY);
+                } else if (mouseY >= rowY + 9 && mouseY < rowY + 18 && !shownStatus.equals(status)) {
+                    tooltip(graphics, status, mouseX, mouseY);
                 }
             }
         }
-
-        if (needsScrollbar()) {
-            int x = scrollbarX();
-            graphics.fill(x, listTop(), x + SCROLLBAR_WIDTH, listBottom(), 0xFF303030);
-            int thumbTop = thumbY();
-            boolean hot = this.draggingThumb || overThumb(mouseX, mouseY);
-            graphics.fill(x, thumbTop, x + SCROLLBAR_WIDTH, thumbTop + thumbHeight(), hot ? 0xFFC0C0C0 : 0xFF909090);
-        }
-    }
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xFFFFFFFF, false);
-        if (needsScrollbar()) {
-            String range = (this.scrollOffset + 1) + "-" + (this.scrollOffset + this.visibleRows) + " of " + rows().size();
-            graphics.drawString(this.font, range, this.imageWidth - PADDING - this.font.width(range), 20, 0xFF808080, false);
-        }
+        // Titles are drawn on the pages.
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (needsScrollbar() && scrollY != 0.0) {
-            this.scrollOffset = Mth.clamp(this.scrollOffset - (int) Math.signum(scrollY) * 3, 0, maxScroll());
+        if (scrollY != 0.0 && pageCount() > 1) {
+            turnPage(scrollY < 0.0 ? 1 : -1);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && needsScrollbar()) {
-            int x = scrollbarX();
-            if (event.x() >= x && event.x() < x + SCROLLBAR_WIDTH
-                    && event.y() >= listTop() && event.y() < listBottom()) {
-                if (!overThumb(event.x(), event.y())) {
-                    // Click on the track: centre the thumb there.
-                    jumpTo(event.y());
-                }
-                this.draggingThumb = true;
-                this.dragStartY = event.y();
-                this.dragStartOffset = this.scrollOffset;
-                return true;
-            }
-        }
-        return super.mouseClicked(event, doubleClick);
+    private void text(GuiGraphics graphics, String text, int x, int y, int color) {
+        graphics.drawString(this.font, text, x, y, color, false);
     }
 
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (this.draggingThumb) {
-            int track = listBottom() - listTop() - thumbHeight();
-            if (track > 0) {
-                double rowsPerPixel = maxScroll() / (double) track;
-                this.scrollOffset = Mth.clamp(
-                        this.dragStartOffset + (int) Math.round((event.y() - this.dragStartY) * rowsPerPixel),
-                        0, maxScroll());
-            }
-            return true;
-        }
-        return super.mouseDragged(event, dragX, dragY);
+    private void tooltip(GuiGraphics graphics, String text, int mouseX, int mouseY) {
+        graphics.setTooltipForNextFrame(this.font, Component.literal(text), mouseX, mouseY);
     }
 
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (this.draggingThumb && event.button() == 0) {
-            this.draggingThumb = false;
-            return true;
-        }
-        return super.mouseReleased(event);
-    }
-
-    private boolean overThumb(double mouseX, double mouseY) {
-        int x = scrollbarX();
-        int y = thumbY();
-        return mouseX >= x && mouseX < x + SCROLLBAR_WIDTH && mouseY >= y && mouseY < y + thumbHeight();
-    }
-
-    private void jumpTo(double mouseY) {
-        int track = listBottom() - listTop() - thumbHeight();
-        if (track <= 0) {
-            return;
-        }
-        double fraction = (mouseY - listTop() - thumbHeight() / 2.0) / track;
-        this.scrollOffset = Mth.clamp((int) Math.round(fraction * maxScroll()), 0, maxScroll());
+    private static void rule(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x, y, x + TEXT_WIDTH, y + 1, RULE);
     }
 
     /** Trim to a pixel width, adding "..." if anything was cut. */
@@ -327,80 +296,87 @@ public class VillageInfoScreen extends AbstractContainerScreen<VillageInfoMenu> 
         if (path.equals("none")) {
             return "Unemployed";
         }
+        return titleCase(path);
+    }
+
+    /** "TIER_2_VILLAGE" -> "Village". */
+    private static String tierName(VillageTier tier) {
+        String name = tier.name();
+        int split = name.indexOf('_', name.indexOf('_') + 1);
+        return titleCase(split >= 0 ? name.substring(split + 1) : name);
+    }
+
+    private static String titleCase(String snake) {
         StringBuilder sb = new StringBuilder();
-        for (String word : path.split("_")) {
-            if (word.isEmpty()) continue;
-            if (sb.length() > 0) sb.append(' ');
+        for (String word : snake.toLowerCase(Locale.ROOT).split("_")) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(' ');
+            }
             sb.append(word.substring(0, 1).toUpperCase(Locale.ROOT)).append(word.substring(1));
         }
         return sb.toString();
     }
 
-    /**
-     * Draws "Next (T3): 16 villagers, 65% happy, 15 pts", each figure green when met. These are the
-     * promotion thresholds the daily tier check uses.
-     */
-    private void drawNextTier(GuiGraphics graphics, VillageInfoSnapshot.Snapshot snapshot, int x, int y) {
-        VillageTier tier = snapshot.tier();
-        if (tier == VillageTier.TIER_4_TOWN) {
-            graphics.drawString(this.font, "Top tier reached", x, y, 0xFF55FF55, false);
-            return;
-        }
-        VillageTier next = tier.next();
-        VillageTierRequirements req = VillageTierRequirements.forTier(next);
-        int grey = 0xFFA0A0A0;
-        x = drawPart(graphics, "Next (T" + next.level() + "): ", x, y, grey);
-        x = drawPart(graphics, req.promotionPopulation() + " villagers",
-                x, y, metColor(snapshot.population() >= req.promotionPopulation()));
-        x = drawPart(graphics, ", ", x, y, grey);
-        // Promotion is judged on the day's average happiness once one exists.
-        double judged
- = snapshot.dayAverageHappiness() >= 0.0 ? snapshot.dayAverageHappiness() : snapshot.happiness();
-        x = drawPart(graphics, percent(req.promotionHappiness()) + " happy",
-                x, y, metColor(judged >= req.promotionHappiness()));
-        x = drawPart(graphics, ", ", x, y, grey);
-        drawPart(graphics, req.promotionTradeQuality() + " pts",
-                x, y, metColor(snapshot.tradeQuality() >= req.promotionTradeQuality()));
-    }
-
-    private int drawPart(GuiGraphics graphics, String text, int x, int y, int color) {
-        graphics.drawString(this.font, text, x, y, color, false);
-        return x + this.font.width(text);
-    }
-
     private static int metColor(boolean met) {
-        return met ? 0xFF55FF55 : 0xFFFF6060;
+        return met ? MET : UNMET;
     }
 
     private static String percent(double fraction) {
         return Math.round(fraction * 100.0) + "%";
     }
 
-    private static String tierLabel(com.terrainlab.village.VillageTier tier) {
-        return "T" + tier.level() + " (" + tier.name() + ")";
-    }
-
     private static String statusText(VillageInfoSnapshot.Row row) {
         List<String> parts = new ArrayList<>();
-        if (row.scared()) parts.add("Scared");
-        if (row.injured()) parts.add("Injured");
-        if (row.tired()) parts.add("Tired");
-        if (row.trapped()) parts.add("Trapped");
-        if (row.hungry()) parts.add("Hungry");
-        if (row.thermalState() == VillagerThermalState.COLD) parts.add("Cold");
-        if (row.thermalState() == VillagerThermalState.HOT) parts.add("Hot");
+        if (row.scared()) {
+            parts.add("Scared");
+        }
+        if (row.injured()) {
+            parts.add("Injured");
+        }
+        if (row.tired()) {
+            parts.add("Tired");
+        }
+        if (row.trapped()) {
+            parts.add("Trapped");
+        }
+        if (row.hungry()) {
+            parts.add("Hungry");
+        }
+        if (row.thermalState() == VillagerThermalState.COLD) {
+            parts.add("Cold");
+        }
+        if (row.thermalState() == VillagerThermalState.HOT) {
+            parts.add("Hot");
+        }
         return parts.isEmpty() ? "OK" : String.join(", ", parts);
     }
 
+    /** Darker versions of the old panel's colours, readable on the page. */
     private static int statusColor(VillageInfoSnapshot.Row row) {
-        if (row.scared()) return 0xFFFF5555;
-        if (row.injured()) return 0xFFE03C3C;
-        if (row.tired()) return 0xFFFFAA00;
-        if (row.trapped()) return 0xFFAA55FF;
-        if (row.hungry()) return 0xFFD4A04C;
-        if (row.thermalState() == VillagerThermalState.COLD) return 0xFF55AAFF;
-        if (row.thermalState() == VillagerThermalState.HOT) return 0xFFFF8855;
-        return 0xFF55FF55;
+        if (row.scared()) {
+            return 0xFFB01818;
+        }
+        if (row.injured()) {
+            return 0xFF8E1A1A;
+        }
+        if (row.tired()) {
+            return 0xFFA05A00;
+        }
+        if (row.trapped()) {
+            return 0xFF6A2DA8;
+        }
+        if (row.hungry()) {
+            return 0xFF7A5414;
+        }
+        if (row.thermalState() == VillagerThermalState.COLD) {
+            return 0xFF1F5FA8;
+        }
+        if (row.thermalState() == VillagerThermalState.HOT) {
+            return 0xFFB3501C;
+        }
+        return MET;
     }
-
 }

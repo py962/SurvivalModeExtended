@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -18,13 +19,23 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExperienceBottle;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
@@ -59,6 +70,12 @@ public final class ShieldCombatEvents {
     /** Vertical hop from a blocked hit on the ground in vanilla. */
     private static final double BLOCKED_HOP = 0.4;
 
+    /** Furthest shooter a reflected projectile is aimed back at; beyond it, it just reverses. */
+    private static final double REFLECT_AIM_RANGE = 64.0;
+
+    /** Share of a Warden's sonic boom a Magic 4 shield stops. */
+    private static final float SONIC_BOOM_WARD = 0.5f;
+
     /** Entity -> game time its autoblock is ready again. */
     private static final Map<UUID, Long> autoBlockReadyTick =
             new ConcurrentHashMap<>();
@@ -72,6 +89,10 @@ public final class ShieldCombatEvents {
             Collections.synchronizedMap(new WeakHashMap<>());
 
     private record LandedHit(long tick, Entity cause, Entity direct) {}
+
+    /** Holder -> the splash or cloud a lowered Magic 4 shield autoblocked, so all of it is stopped that tick. */
+    private static final Map<LivingEntity, LandedHit> lastPotionBlock =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private static boolean reapplyingEffect;
 
@@ -153,6 +174,11 @@ public final class ShieldCombatEvents {
         LivingEntity entity = event.getEntity();
         DamageSource source = event.getSource();
 
+        if (source.is(DamageTypes.SONIC_BOOM)) {
+            wardSonicBoom(event, entity, source);
+            return;
+        }
+
         if (source.getDirectEntity() instanceof EvokerFangs fangs) {
             if (tryBlockFangs(entity, fangs)) {
                 event.setCanceled(true);
@@ -179,6 +205,26 @@ public final class ShieldCombatEvents {
         }
 
         tryAutoBlock(event, entity, source);
+    }
+
+    /** Magic 4 halves a Warden's sonic boom, raised within Cover or by autoblock; the shield takes the wear. */
+    private static void wardSonicBoom(LivingIncomingDamageEvent event, LivingEntity entity, DamageSource source) {
+        Entity warden = source.getEntity();
+        ShieldStats raised = raisedStats(entity);
+        InteractionHand hand;
+        if (raised != null) {
+            hand = raised.magic() >= 4 && warden != null && covers(entity, raised, warden.position())
+                    ? entity.getUsedItemHand()
+                    : null;
+        } else {
+            hand = tryMagicAutoBlock(entity);
+        }
+        if (hand == null) {
+            return;
+        }
+        float blocked = event.getAmount() * SONIC_BOOM_WARD;
+        event.setAmount(event.getAmount() - blocked);
+        entity.getItemInHand(hand).hurtAndBreak(1 + Mth.floor(blocked), entity, hand);
     }
 
     @SubscribeEvent
@@ -276,6 +322,10 @@ public final class ShieldCombatEvents {
             return;
         }
 
+        pushBlocker(blocker, push, xd, zd, scale);
+    }
+
+    private static void pushBlocker(LivingEntity blocker, double push, double xd, double zd, float scale) {
         blocker.knockback(push * scale, xd, zd);
 
         if (blocker.onGround()) {
@@ -305,6 +355,89 @@ public final class ShieldCombatEvents {
                 entity,
                 entity.getUsedItemHand()
         );
+        playBlockSound(entity);
+        return true;
+    }
+
+    /**
+     * Knockback 3 and 4: a raised shield sends a projectile it blocks back at the shooter, at half
+     * and full speed. Homing, piercing, magic and utility projectiles keep vanilla's block.
+     */
+    @SubscribeEvent
+    public static void onProjectileImpact(ProjectileImpactEvent event) {
+        Projectile projectile = event.getProjectile();
+        if (projectile.level().isClientSide()
+                || !(event.getRayTraceResult() instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity blocker)
+                || !blocker.isBlocking()
+                || !isReflectable(projectile)) {
+            return;
+        }
+
+        ShieldStats stats = statsFor(blocker.getUseItem());
+        Entity shooter = projectile.getOwner();
+        if (stats == null
+                || stats.knockback() < 3
+                || shooter == blocker
+                || !covers(blocker, stats, projectile.position())) {
+            return;
+        }
+
+        event.setCanceled(true);
+
+        Vec3 incoming = projectile.getDeltaMovement();
+        double speed = incoming.length() * (stats.knockback() >= 4 ? 1.0 : 0.5);
+        Vec3 direction = reflectDirection(projectile, shooter, incoming, speed);
+
+        projectile.setDeltaMovement(direction.scale(speed));
+        if (projectile instanceof AbstractArrow) {
+            // The arrow stops on the blocker's hitbox; move it clear so it can't hit them next tick.
+            projectile.setPos(projectile.position().add(direction.scale(0.5)));
+        }
+        // A trident keeps its thrower so loyalty and pickup still belong to them.
+        if (!(projectile instanceof ThrownTrident)) {
+            projectile.setOwner(blocker);
+        }
+        projectile.hurtMarked = true;
+
+        blocker.getUseItem().hurtAndBreak(
+                ShieldStats.ITEM_DAMAGE_PER_BLOCK,
+                blocker,
+                blocker.getUsedItemHand()
+        );
+        playBlockSound(blocker);
+        pushBlocker(blocker, BLOCKED_PROJECTILE_PUSH, -incoming.x, -incoming.z, stats.knockbackMultiplier());
+    }
+
+    private static boolean isReflectable(Projectile projectile) {
+        return !(projectile instanceof AbstractThrownPotion
+                || projectile instanceof ThrownExperienceBottle
+                || projectile instanceof ThrownEnderpearl
+                || projectile instanceof FishingHook
+                || projectile instanceof FireworkRocketEntity
+                || projectile instanceof DragonFireball
+                || projectile instanceof ShulkerBullet
+                || projectile instanceof AbstractArrow arrow && arrow.getPierceLevel() > 0);
+    }
+
+    /** Toward the shooter's body, lifted to allow for gravity; straight back if there's no shooter in range. */
+    private static Vec3 reflectDirection(Projectile projectile, Entity shooter, Vec3 incoming, double speed) {
+        if (shooter != null
+                && shooter.isAlive()
+                && shooter.level() == projectile.level()
+                && shooter.distanceToSqr(projectile) <= REFLECT_AIM_RANGE * REFLECT_AIM_RANGE) {
+            Vec3 aim = shooter.getBoundingBox().getCenter().subtract(projectile.position());
+            double distance = aim.length();
+            if (distance > 1.0E-4 && speed > 1.0E-4) {
+                double ticks = distance / speed;
+                double lift = Math.min(0.5 * projectile.getGravity() * ticks * ticks, distance * 0.5);
+                return aim.add(0.0, lift, 0.0).normalize();
+            }
+        }
+        return incoming.lengthSqr() > 1.0E-7 ? incoming.reverse().normalize() : Vec3.ZERO;
+    }
+
+    private static void playBlockSound(LivingEntity entity) {
         entity.level().playSound(
                 null,
                 entity.getX(),
@@ -315,7 +448,6 @@ public final class ShieldCombatEvents {
                 1.0F,
                 0.8F + entity.getRandom().nextFloat() * 0.4F
         );
-        return true;
     }
 
     /**
@@ -450,6 +582,62 @@ public final class ShieldCombatEvents {
         showAutoBlock(entity, blockingHand);
     }
 
+    /**
+     * Attempts to autoblock a splash-potion or area-effect-cloud application.
+     * Only a lowered Magic 4 shield with a positive Autoblock rating qualifies.
+     * This shares the normal autoblock cooldown and visual feedback.
+     */
+    private static boolean autoBlockSplashOrCloud(LivingEntity entity, Entity potion) {
+        if (isBlockingWithShield(entity)) {
+            return false;
+        }
+        long now = entity.level().getGameTime();
+        // A splash or cloud applies its damage and every effect in the same tick: one autoblock stops it all.
+        LandedHit blocked = lastPotionBlock.get(entity);
+        if (blocked != null && blocked.tick() == now && blocked.direct() == potion) {
+            return true;
+        }
+        if (tryMagicAutoBlock(entity) == null) {
+            return false;
+        }
+        lastPotionBlock.put(entity, new LandedHit(now, null, potion));
+        return true;
+    }
+
+    /** Autoblock by a lowered Magic 4 shield (splashes, clouds, lasers, sonic booms); returns the hand, or null. */
+    private static InteractionHand tryMagicAutoBlock(LivingEntity entity) {
+        if (isOnAutoBlockCooldown(entity)) {
+            return null;
+        }
+
+        InteractionHand blockingHand = null;
+        int cooldown = Integer.MAX_VALUE;
+
+        for (InteractionHand hand : InteractionHand.values()) {
+            ShieldStats stats = statsFor(entity.getItemInHand(hand));
+            if (stats == null || !stats.magicWardWhileLowered()) {
+                continue;
+            }
+
+            int ticks = stats.autoBlockCooldownTicks();
+            if (ticks > 0 && ticks < cooldown) {
+                cooldown = ticks;
+                blockingHand = hand;
+            }
+        }
+
+        if (blockingHand == null) {
+            return null;
+        }
+
+        autoBlockReadyTick.put(
+                entity.getUUID(),
+                entity.level().getGameTime() + cooldown
+        );
+        showAutoBlock(entity, blockingHand);
+        return blockingHand;
+    }
+
     private static void showAutoBlock(LivingEntity entity, InteractionHand hand) {
         entity.level().playSound(
                 null,
@@ -474,8 +662,11 @@ public final class ShieldCombatEvents {
     }
 
     /**
-     * Effects from potions, clouds, dragon's breath and auras are warded by the Magic rating. An
-     * effect carried by a hit that landed (a bite, a blade, an arrow) is not.
+     * Raised shields ward potion and cloud effects according to their Magic rating.
+     * A lowered Magic 4 shield instead autoblocks a splash or cloud, including
+     * dragon's breath, once per autoblock cooldown, so lingering clouds call for
+     * raising the shield. An effect carried by a hit that landed (a bite, a blade,
+     * an arrow) is not warded.
      */
     @SubscribeEvent
     public static void onMobEffectApplicable(MobEffectEvent.Applicable event) {
@@ -488,8 +679,18 @@ public final class ShieldCombatEvents {
             return;
         }
 
+        boolean potionOrCloud = source instanceof AbstractThrownPotion
+                || source instanceof AreaEffectCloud;
+
+        if (potionOrCloud && autoBlockSplashOrCloud(entity, source)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            return;
+        }
+
+        // Magic duration protection applies only while a custom shield is raised.
+        // Lowered Magic 4 protection is handled by the autoblock above.
         MobEffectInstance effect = event.getEffectInstance();
-        float warded = potionWard(entity);
+        float warded = raisedPotionEffectWard(entity);
         if (warded <= 0.0f || (warded < 1.0f && effect.isInfiniteDuration())) {
             return;
         }
@@ -524,15 +725,18 @@ public final class ShieldCombatEvents {
     }
 
     /**
-     * Share of magic damage warded: guardian lasers within cover while raised, and potions, clouds
-     * and dragon's breath as {@link #potionWard}.
+     * Share of magic damage warded: guardian lasers within cover, and potions, clouds and dragon's
+     * breath, by the Magic rating while raised, or wholly by a lowered Magic 4 autoblock.
      */
     private static float magicDamageWard(LivingEntity entity, DamageSource source) {
         Entity direct = source.getDirectEntity();
 
         if (direct instanceof Guardian guardian && isMagicDamageType(source)) {
             ShieldStats raised = raisedStats(entity);
-            return raised != null && covers(entity, raised, guardian.position())
+            if (raised == null) {
+                return tryMagicAutoBlock(entity) != null ? 1.0f : 0.0f;
+            }
+            return covers(entity, raised, guardian.position())
                     ? raised.magicWardFraction()
                     : 0.0f;
         }
@@ -541,21 +745,18 @@ public final class ShieldCombatEvents {
                 || (isMagicDamageType(source)
                 && (direct instanceof AbstractThrownPotion || direct instanceof AreaEffectCloud));
 
-        return potion && source.getEntity() != entity ? potionWard(entity) : 0.0f;
+        if (!potion || source.getEntity() == entity) {
+            return 0.0f;
+        }
+        ShieldStats raised = raisedStats(entity);
+        if (raised != null) {
+            return raised.magicWardFraction();
+        }
+        return autoBlockSplashOrCloud(entity, direct) ? 1.0f : 0.0f;
     }
 
-    /** Magic 2-4 ward part or all of it while raised; Magic 4 wards all of it while held. */
-    private static float potionWard(LivingEntity entity) {
-        for (ItemStack held : new ItemStack[]{
-                entity.getMainHandItem(),
-                entity.getOffhandItem()
-        }) {
-            ShieldStats stats = statsFor(held);
-            if (stats != null && stats.magicWardWhileLowered()) {
-                return 1.0f;
-            }
-        }
-
+    /** Magic ward applied to potion and cloud effects while a custom shield is raised. */
+    private static float raisedPotionEffectWard(LivingEntity entity) {
         ShieldStats raised = raisedStats(entity);
         return raised == null ? 0.0f : raised.magicWardFraction();
     }

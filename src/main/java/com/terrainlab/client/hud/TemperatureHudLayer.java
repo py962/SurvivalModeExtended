@@ -60,7 +60,7 @@ public class TemperatureHudLayer implements GuiLayer {
         int x = graphics.guiWidth() / 2 - scaledOutlineW / 2;
         int y = graphics.guiHeight() - HOTBAR_HEIGHT - scaledOutlineH - BOTTOM_MARGIN - EXTRA_LIFT;
 
-        // Outline: tinted by ambient (external) temperature.
+        // Outline: tinted by local temperature (air plus rain/water cooling).
         BlockPos pos = BlockPos.containing(player.getX(), player.getY(), player.getZ());
         long gameTime = mc.level.getGameTime();
         long seasonalOffset = ClientSeasonState.getSeasonalOffset();
@@ -68,7 +68,7 @@ public class TemperatureHudLayer implements GuiLayer {
         double nightFraction = com.terrainlab.season.SolarTime.nightFraction(mc.level); // matches the server
         double ambient = LocalTemperatureService.getAmbientTemperature(mc.level, pos, season, nightFraction);
 
-        int outlineTint = scaleColour((float) ambient);
+        int outlineTint = scaleColour((float) ambient + ClientInternalTempState.getWetCooling());
 
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * A zoomed-out map is centred on the player taking it from the cartography table, instead of
  * snapping to vanilla's world grid. Away from the map's dimension, or with no player (a crafter),
- * it stays centred on the original map.
+ * it stays centred on the original map. A scale 5 map is recentred without zooming.
  */
 @Mixin(MapItem.class)
 public abstract class MapItemCentredZoomMixin {
@@ -23,9 +23,6 @@ public abstract class MapItemCentredZoomMixin {
                     target = "Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;scaled()Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;"),
             require = 1)
     private static MapItemSavedData terrainlab$centredZoom(MapItemSavedData original, Operation<MapItemSavedData> scaled) {
-        if (original.scale >= 5) {
-            return scaled.call(original);
-        }
         int centerX = original.centerX;
         int centerZ = original.centerZ;
         Player player = MapZoomCrafter.get();
@@ -34,7 +31,7 @@ public abstract class MapItemCentredZoomMixin {
             centerZ = Mth.floor(player.getZ());
         }
         MapItemSavedDataAccessor data = (MapItemSavedDataAccessor) original;
-        return MapItemSavedDataAccessor.terrainlab$create(centerX, centerZ, (byte) (original.scale + 1),
+        return MapItemSavedDataAccessor.terrainlab$create(centerX, centerZ, (byte) Math.min(original.scale + 1, 5),
                 data.terrainlab$isTrackingPosition(), data.terrainlab$isUnlimitedTracking(), false, original.dimension);
     }
 }

@@ -2,6 +2,7 @@ package com.terrainlab.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +22,11 @@ public abstract class EntityRiderHeadroomMixin {
         Vec3 allowed = movement;
         for (Entity rider : self.getPassengers()) {
             if (!rider.noPhysics) {
-                allowed = Entity.collideBoundingBox(rider, allowed, rider.getBoundingBox(), self.level(), List.of());
+                // Seated legs hang below the seat (into the ground for boats on land or ice), so only
+                // the body above the seat collides.
+                AABB body = rider.getBoundingBox();
+                body = body.setMinY(Math.max(body.minY, self.getPassengerRidingPosition(rider).y));
+                allowed = Entity.collideBoundingBox(rider, allowed, body, self.level(), List.of());
             }
         }
         return allowed;

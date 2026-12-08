@@ -17,9 +17,9 @@ public final class AnchoredPets {
 
     private AnchoredPets() {}
 
-    /** Wolves, cats and the mod's tamable birds (goose, owl, vulture). Checks type only, not tameness. */
+    /** Wolves (not the Trappers Lodge ones), cats and the mod's tamable birds (goose, owl, vulture). Not tameness. */
     public static boolean isAnchoredPet(Object entity) {
-        return entity instanceof Wolf
+        return (entity instanceof Wolf && !TrapperWolves.isTrapperWolf(entity))
                 || entity instanceof Cat
                 || isAnchoredBird(entity);
     }

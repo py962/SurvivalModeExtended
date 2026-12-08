@@ -62,7 +62,7 @@ public final class FletcherTrades {
             VillagerType.DESERT, List.of(fixed(Enchantments.PUNCH, 1), fixed(Enchantments.UNBREAKING, 2)),
             VillagerType.SNOW, List.of(fixed(Enchantments.PUNCH, 1), fixed(Enchantments.POWER, 2)),
             VillagerType.SWAMP, List.of(fixed(Enchantments.POWER, 5)),
-            VillagerType.JUNGLE, List.of(fixed(Enchantments.INFINITY, 1))
+            VillagerType.JUNGLE, List.of(fixed(Enchantments.INFINITY, 2))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> BOW_ENCHANT_FALLBACK =

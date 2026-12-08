@@ -11,7 +11,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:salmon",
-          "weight": 25
+          "weight": 35
         },
         {
           "type": "minecraft:item",
@@ -26,7 +26,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:kelp",
-          "weight": 20
+          "weight": 10
         }
       ],
       "rolls": 1
