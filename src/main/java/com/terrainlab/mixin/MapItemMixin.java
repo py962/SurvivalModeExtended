@@ -95,16 +95,6 @@ public abstract class MapItemMixin implements MapItemFluidStateAccessor {
         LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(j2), SectionPos.blockToSectionCoord(k2));
         if (chunk.isEmpty()) return;
 
-        if (level.dimensionType().hasCeiling()) {
-            int seed = j2 + k2 * 231871;
-            seed = seed * seed * 31287121 + seed * 11;
-            MapColor c = (seed >> 20 & 1) == 0
-                    ? Blocks.DIRT.defaultBlockState().getMapColor(level, BlockPos.ZERO)
-                    : Blocks.STONE.defaultBlockState().getMapColor(level, BlockPos.ZERO);
-            data.updateColor(k1, l1, c.getPackedId(MapColor.Brightness.NORMAL));
-            return;
-        }
-
         Multiset<MapColor> multiset = LinkedHashMultiset.create();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos pos2 = new BlockPos.MutableBlockPos();
@@ -112,7 +102,9 @@ public abstract class MapItemMixin implements MapItemFluidStateAccessor {
         for (int dx = 0; dx < i; dx++) {
             for (int dz = 0; dz < i; dz++) {
                 pos.set(j2 + dx, 0, k2 + dz);
-                int height = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()) + 1;
+                int height = (level.dimensionType().hasCeiling()
+                        ? com.terrainlab.map.NetherMapFloor.surfaceHeight(level, chunk, pos.getX(), pos.getZ())
+                        : chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ())) + 1;
                 BlockState state;
                 if (height <= level.getMinY()) {
                     state = Blocks.BEDROCK.defaultBlockState();

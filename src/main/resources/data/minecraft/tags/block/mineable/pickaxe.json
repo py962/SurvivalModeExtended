@@ -4,6 +4,7 @@
     "terrainlab:field_stone",
     "terrainlab:potion_cauldron",
     "terrainlab:frost_cauldron",
-    "terrainlab:hearth"
+    "terrainlab:hearth",
+    "terrainlab:magnetite_ore"
   ]
 }

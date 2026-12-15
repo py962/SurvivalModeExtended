@@ -1,59 +1,59 @@
 package com.terrainlab.celestial;
 
-import com.terrainlab.mixin.BlockDisplayInvoker;
-import com.terrainlab.mixin.DisplayInvoker;
+import com.terrainlab.network.EyeOreSyncPacket;
 import com.terrainlab.registry.ModBlocks;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Eye conduit ore vision.
  *
- * Around each player in range of an active Eye conduit, ores within
- * SEARCH_RADIUS whose line of sight crosses at most WALL_LIMIT solid
- * blocks get a glowing BlockDisplay copy.
+ * Each active Eye conduit keeps an index of the ores inside its whole range, rebuilt continuously a
+ * batch of chunk sections at a time. A player in range is sent the nearest indexed ores whose line of
+ * sight crosses at most WALL_LIMIT solid blocks; the client makes their specks glow (see EyeOreGlowClient).
  *
- * Markers expire after their last refresh and are removed when the ore
- * changes or no player is nearby. Tagged markers loaded from disk are
- * rejected to prevent stale markers persisting after reloads.
+ * Ore marker entities from older versions are rejected when loaded from disk.
  */
 public final class EyeOreSense {
 
-    public static final int SEARCH_RADIUS = 20;
     public static final int WALL_LIMIT = 10;
 
-    private static final int MARKER_LIFETIME_TICKS = 20;
-    private static final int CLEANUP_INTERVAL = 10;
+    /** Per-player cap per scan; nearest ores are considered first. */
+    private static final int MAX_ORES_PER_PLAYER = 64;
+    /** Line-of-sight checks per player scan, so distant buried ores cannot stall the tick. */
+    private static final int MAX_SIGHT_CHECKS = 512;
+    /** Block reads per conduit check (every 40 ticks); sections without ores in their palette are skipped free. */
+    private static final int INDEX_BLOCK_BUDGET = 400_000;
+    /** An index not refreshed for this long belongs to a conduit that went inactive or was removed. */
+    private static final long INDEX_EXPIRY_TICKS = 200L;
 
-    /**
-     * Per-player cap per scan so ore-dense areas cannot spawn hundreds
-     * of entities. Nearest ores are considered first.
-     */
-    private static final int MAX_MARKERS_PER_PLAYER = 64;
+    private static final Map<IndexKey, OreIndex> INDEXES = new HashMap<>();
 
     public static final String MARKER_TAG = "terrainlab_eye_ore_marker";
 
@@ -134,232 +134,184 @@ public final class EyeOreSense {
         ); // Magnetite: orange
     }
 
-    private record Marker(
-            UUID entityId,
-            BlockState state,
-            long expiresAt
-    ) {
-    }
-
-    private static final Map<ResourceKey<Level>, Map<BlockPos, Marker>>
-            MARKERS = new HashMap<>();
-
     private EyeOreSense() {
     }
 
     /**
-     * Scans around a player in range of an active Eye conduit.
-     * Called every 10 ticks from CelestialEventHandler#onPlayerTick.
+     * Advances this conduit's ore index by one batch of chunk sections. Called on the conduit's own
+     * check cadence. Unloaded chunks are skipped, never loaded.
+     */
+    public static void indexConduit(ServerLevel level, BlockPos conduit, int radius) {
+        long now = level.getGameTime();
+        INDEXES.values().removeIf(index -> now - index.lastTouched > INDEX_EXPIRY_TICKS);
+
+        IndexKey key = new IndexKey(level.dimension(), conduit.immutable());
+        OreIndex index = INDEXES.computeIfAbsent(key, k -> new OreIndex(conduit.immutable(), radius));
+        if (index.radius != radius) {
+            index.reset(radius);
+        }
+        index.lastTouched = now;
+
+        long radiusSq = (long) radius * radius;
+        int budget = INDEX_BLOCK_BUDGET;
+        int sections = index.sections.size();
+        int visited = 0;
+
+        while (budget > 0 && visited < sections) {
+            long sectionKey = index.sections.getLong(index.cursor);
+            index.cursor = (index.cursor + 1) % sections;
+            visited++;
+            budget -= scanSection(level, index, sectionKey, radiusSq);
+        }
+    }
+
+    /** Rescans one chunk section into the index; returns the block reads it cost. */
+    private static int scanSection(ServerLevel level, OreIndex index, long sectionKey, long radiusSq) {
+        int sx = SectionPos.x(sectionKey);
+        int sy = SectionPos.y(sectionKey);
+        int sz = SectionPos.z(sectionKey);
+        index.bySection.remove(sectionKey);
+
+        LevelChunk chunk = level.getChunkSource().getChunkNow(sx, sz);
+        if (chunk == null || sy < chunk.getMinSectionY() || sy > chunk.getMaxSectionY()) {
+            return 1;
+        }
+        LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
+        if (section.hasOnlyAir() || !section.getStates().maybeHas(state -> colourFor(state) != null)) {
+            return 1;
+        }
+
+        LongArrayList found = new LongArrayList();
+        BlockPos centre = index.centre;
+        int baseX = SectionPos.sectionToBlockCoord(sx);
+        int baseY = SectionPos.sectionToBlockCoord(sy);
+        int baseZ = SectionPos.sectionToBlockCoord(sz);
+        for (int y = 0; y < 16; y++) {
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    long dx = baseX + x - centre.getX();
+                    long dy = baseY + y - centre.getY();
+                    long dz = baseZ + z - centre.getZ();
+                    if (dx * dx + dy * dy + dz * dz > radiusSq) {
+                        continue;
+                    }
+                    if (colourFor(section.getBlockState(x, y, z)) != null) {
+                        found.add(BlockPos.asLong(baseX + x, baseY + y, baseZ + z));
+                    }
+                }
+            }
+        }
+        if (!found.isEmpty()) {
+            index.bySection.put(sectionKey, found.toLongArray());
+        }
+        return 4096;
+    }
+
+    /**
+     * Sends a player the ores to light up from every active Eye conduit whose range they are in.
+     * Called every 10 ticks from CelestialEventHandler#onPlayerTick; the client lets the glow fade
+     * once these stop arriving.
      */
     public static void scanForPlayer(
             ServerLevel level,
-            ServerPlayer player
+            ServerPlayer player,
+            List<CelestialConduitRegistry.ConduitRecord> conduits
     ) {
-        Map<BlockPos, Marker> levelMarkers =
-                MARKERS.computeIfAbsent(
-                        level.dimension(),
-                        key -> new HashMap<>()
-                );
-
-        long now = level.getGameTime();
-
         Vec3 eye = player.getEyePosition();
         BlockPos centre = BlockPos.containing(eye);
 
-        int found = 0;
-        int blockedByWalls = 0;
-        int spawned = 0;
-        int refreshed = 0;
-
-        // Collect nearby ores, then consider the nearest first.
+        // Candidates from every index covering the player, nearest first.
+        LongOpenHashSet seen = new LongOpenHashSet();
         List<BlockPos> candidates = new ArrayList<>();
-
-        for (BlockPos check : BlockPos.betweenClosed(
-                centre.offset(
-                        -SEARCH_RADIUS,
-                        -SEARCH_RADIUS,
-                        -SEARCH_RADIUS
-                ),
-                centre.offset(
-                        SEARCH_RADIUS,
-                        SEARCH_RADIUS,
-                        SEARCH_RADIUS
-                )
-        )) {
-            if (check.distSqr(centre)
-                    > (double) SEARCH_RADIUS * SEARCH_RADIUS) {
+        for (CelestialConduitRegistry.ConduitRecord conduit : conduits) {
+            OreIndex index = INDEXES.get(new IndexKey(level.dimension(), conduit.pos()));
+            if (index == null) {
                 continue;
             }
-
-            if (colourFor(level.getBlockState(check)) == null) {
-                continue;
+            for (long[] ores : index.bySection.values()) {
+                for (long packed : ores) {
+                    if (seen.add(packed)) {
+                        candidates.add(BlockPos.of(packed));
+                    }
+                }
             }
-
-            candidates.add(check.immutable());
         }
 
-        candidates.sort(
-                Comparator.comparingDouble(pos -> pos.distSqr(centre))
-        );
+        candidates.sort(Comparator.comparingDouble(pos -> pos.distSqr(centre)));
+
+        List<BlockPos> lit = new ArrayList<>();
+        int blockedByWalls = 0;
+        int checks = 0;
 
         for (BlockPos orePos : candidates) {
-            found++;
-
-            if (spawned + refreshed >= MAX_MARKERS_PER_PLAYER) {
+            if (lit.size() >= MAX_ORES_PER_PLAYER || checks >= MAX_SIGHT_CHECKS) {
                 break;
             }
-
-            int walls = countSolidBlocksBetween(
-                    level,
-                    eye,
-                    Vec3.atCenterOf(orePos),
-                    orePos
-            );
-
-            if (walls > WALL_LIMIT) {
+            // The index lags behind mining; skip ores that are gone.
+            if (colourFor(level.getBlockState(orePos)) == null) {
+                continue;
+            }
+            checks++;
+            if (countSolidBlocksBetween(level, eye, Vec3.atCenterOf(orePos), orePos) > WALL_LIMIT) {
                 blockedByWalls++;
                 continue;
             }
-
-            BlockState state = level.getBlockState(orePos);
-            Marker existing = levelMarkers.get(orePos);
-
-            if (existing != null
-                    && existing.state() == state
-                    && level.getEntity(existing.entityId()) != null) {
-
-                levelMarkers.put(
-                        orePos,
-                        new Marker(
-                                existing.entityId(),
-                                state,
-                                now + MARKER_LIFETIME_TICKS
-                        )
-                );
-
-                refreshed++;
-                continue;
-            }
-
-            if (existing != null) {
-                discard(level, existing);
-            }
-
-            UUID id = spawnMarker(level, orePos, state);
-
-            if (id != null) {
-                levelMarkers.put(
-                        orePos,
-                        new Marker(
-                                id,
-                                state,
-                                now + MARKER_LIFETIME_TICKS
-                        )
-                );
-
-                spawned++;
-            }
+            lit.add(orePos);
         }
+
+        PacketDistributor.sendToPlayer(player, new EyeOreSyncPacket(lit));
 
         if (CelestialDebug.VERBOSE) {
             CelestialDebug.log(
-                    "  EYE: {} at {} - {} ore(s) within {}, "
-                            + "{} hidden by >{} walls, "
-                            + "{} marker(s) spawned, {} refreshed "
-                            + "(live markers in {}: {})",
+                    "  EYE: {} at {} - {} indexed ore(s), {} hidden by >{} walls, {} lit",
                     player.getName().getString(),
                     centre,
-                    found,
-                    SEARCH_RADIUS,
+                    candidates.size(),
                     blockedByWalls,
                     WALL_LIMIT,
-                    spawned,
-                    refreshed,
-                    level.dimension().identifier(),
-                    levelMarkers.size()
+                    lit.size()
             );
         }
     }
 
-    /**
-     * Every CLEANUP_INTERVAL ticks, removes expired markers, markers
-     * whose original ore changed, and markers no longer near any player.
-     */
-    public static void cleanup(ServerLevel level) {
-        if (level.getGameTime() % CLEANUP_INTERVAL != 0) {
-            return;
+    private record IndexKey(ResourceKey<Level> dimension, BlockPos pos) {
+    }
+
+    private static final class OreIndex {
+        final BlockPos centre;
+        int radius;
+        /** Chunk sections intersecting the range, nearest the conduit first. */
+        final LongArrayList sections = new LongArrayList();
+        final Long2ObjectOpenHashMap<long[]> bySection = new Long2ObjectOpenHashMap<>();
+        int cursor;
+        long lastTouched;
+
+        OreIndex(BlockPos centre, int radius) {
+            this.centre = centre;
+            reset(radius);
         }
 
-        Map<BlockPos, Marker> levelMarkers =
-                MARKERS.get(level.dimension());
-
-        if (levelMarkers == null || levelMarkers.isEmpty()) {
-            return;
-        }
-
-        long now = level.getGameTime();
-
-        int expired = 0;
-        int oreGone = 0;
-        int outOfRange = 0;
-
-        double keepDistSq =
-                (SEARCH_RADIUS + 1.0) * (SEARCH_RADIUS + 1.0);
-
-        Iterator<Map.Entry<BlockPos, Marker>> iterator =
-                levelMarkers.entrySet().iterator();
-
-        while (iterator.hasNext()) {
-            Map.Entry<BlockPos, Marker> entry = iterator.next();
-
-            Marker marker = entry.getValue();
-
-            boolean isExpired = now >= marker.expiresAt();
-
-            boolean changed =
-                    level.isLoaded(entry.getKey())
-                            && level.getBlockState(entry.getKey())
-                            != marker.state();
-
-            Vec3 oreCentre = Vec3.atCenterOf(entry.getKey());
-
-            boolean nearSomePlayer = false;
-
-            for (ServerPlayer player : level.players()) {
-                if (player.getEyePosition().distanceToSqr(oreCentre)
-                        <= keepDistSq) {
-                    nearSomePlayer = true;
-                    break;
+        void reset(int radius) {
+            this.radius = radius;
+            this.cursor = 0;
+            this.bySection.clear();
+            this.sections.clear();
+            SectionPos origin = SectionPos.of(centre);
+            int reach = SectionPos.blockToSectionCoord(radius) + 1;
+            List<long[]> ordered = new ArrayList<>();
+            for (int dx = -reach; dx <= reach; dx++) {
+                for (int dy = -reach; dy <= reach; dy++) {
+                    for (int dz = -reach; dz <= reach; dz++) {
+                        ordered.add(new long[] {
+                                SectionPos.asLong(origin.x() + dx, origin.y() + dy, origin.z() + dz),
+                                (long) dx * dx + (long) dy * dy + (long) dz * dz});
+                    }
                 }
             }
-
-            if (isExpired || changed || !nearSomePlayer) {
-                discard(level, marker);
-                iterator.remove();
-
-                if (isExpired) {
-                    expired++;
-                } else if (changed) {
-                    oreGone++;
-                } else {
-                    outOfRange++;
-                }
+            ordered.sort(Comparator.comparingLong(entry -> entry[1]));
+            for (long[] entry : ordered) {
+                this.sections.add(entry[0]);
             }
-        }
-
-        if (CelestialDebug.VERBOSE
-                && (expired > 0 || oreGone > 0 || outOfRange > 0)) {
-
-            CelestialDebug.log(
-                    "EYE cleanup in {}: removed {} expired + "
-                            + "{} mined/changed + {} out-of-range "
-                            + "marker(s), {} left",
-                    level.dimension().identifier(),
-                    expired,
-                    oreGone,
-                    outOfRange,
-                    levelMarkers.size()
-            );
         }
     }
 
@@ -380,74 +332,6 @@ public final class EyeOreSense {
                         entity.blockPosition()
                 );
             }
-        }
-    }
-
-    private static UUID spawnMarker(
-            ServerLevel level,
-            BlockPos pos,
-            BlockState state
-    ) {
-        Integer colour = colourFor(state);
-
-        Display.BlockDisplay display =
-                EntityType.BLOCK_DISPLAY.create(
-                        level,
-                        EntitySpawnReason.TRIGGERED
-                );
-
-        if (display == null || colour == null) {
-            if (CelestialDebug.VERBOSE) {
-                CelestialDebug.log(
-                        "  EYE: could not create marker at {} "
-                                + "(display={}, colour={})",
-                        pos,
-                        display,
-                        colour
-                );
-            }
-
-            return null;
-        }
-
-        // Align the display's block origin with the ore's block corner.
-        display.snapTo(
-                pos.getX(),
-                pos.getY(),
-                pos.getZ()
-        );
-
-        ((BlockDisplayInvoker) display)
-                .terrainlab$setBlockState(state);
-
-        ((DisplayInvoker) display)
-                .terrainlab$setGlowColorOverride(colour);
-
-        display.setGlowingTag(true);
-        display.addTag(MARKER_TAG);
-
-        if (!level.addFreshEntity(display)) {
-            if (CelestialDebug.VERBOSE) {
-                CelestialDebug.log(
-                        "  EYE: addFreshEntity refused marker at {}",
-                        pos
-                );
-            }
-
-            return null;
-        }
-
-        return display.getUUID();
-    }
-
-    private static void discard(
-            ServerLevel level,
-            Marker marker
-    ) {
-        Entity entity = level.getEntity(marker.entityId());
-
-        if (entity != null) {
-            entity.discard();
         }
     }
 

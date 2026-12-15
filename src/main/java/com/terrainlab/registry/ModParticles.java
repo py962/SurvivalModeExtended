@@ -37,6 +37,8 @@ public final class ModParticles {
             PARTICLE_TYPES.register("sandstorm_grain", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SANDSTORM_PUFF =
             PARTICLE_TYPES.register("sandstorm_puff", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MARSH_MIST =
+            PARTICLE_TYPES.register("marsh_mist", () -> new SimpleParticleType(false));
 
     // Poplar falling leaves (backported from 26.3), drawn by vanilla's pale-oak-style falling-leaves particle.
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> RED_POPLAR_LEAVES =

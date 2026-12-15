@@ -7,6 +7,7 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.List;
 
@@ -25,8 +26,9 @@ public class FrostbittenEntity extends Zombie {
 
     public FrostbittenEntity(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
-    }
 
+        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.15D);
+    }
     /**
      * Frostbitten are always adults: no baby spawns, spawn-egg babies or chicken jockeys, and a baby
      * loaded from an older save grows up. (There is no baby Frostbitten texture; 26.3's baby zombie

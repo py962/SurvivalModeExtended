@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
- * Per-villager "trapped" state. Tracks the maximum horizontal (X/Z) distance a villager wanders
+ * Per-villager "trapped" state. Tracks the maximum distance (vertical included) a villager wanders
  * from its position at the start of each day; a day counts as trapped if that never reaches
  * {@link VillageConstants#TRAPPED_WANDER_THRESHOLD_BLOCKS}, and the villager is flagged only after
  * {@link VillageConstants#TRAPPED_CONFIRM_STREAK_DAYS} consecutive trapped days.
@@ -52,8 +52,9 @@ public final class VillagerTrappedService {
         // Same day: update the running maximum distance from the day's start.
         BlockPos startPos = villager.getData(ModAttachments.VILLAGER_WANDER_DAY_START_POS.get());
         double dx = pos.getX() - startPos.getX();
+        double dy = pos.getY() - startPos.getY();
         double dz = pos.getZ() - startPos.getZ();
-        double dist = Math.sqrt(dx * dx + dz * dz);
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         float maxDist = villager.getData(ModAttachments.VILLAGER_WANDER_MAX_DIST.get());
         if (dist > maxDist) {

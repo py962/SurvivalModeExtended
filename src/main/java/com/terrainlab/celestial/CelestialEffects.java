@@ -203,6 +203,7 @@ public final class CelestialEffects {
                     give(player, MobEffects.NIGHT_VISION);
                     give(player, MobEffects.INVISIBILITY);
                 }
+                EyeOreSense.indexConduit(level, center, radius);
 
                 if (CelestialDebug.VERBOSE) {
                     CelestialDebug.log(
@@ -256,7 +257,10 @@ public final class CelestialEffects {
             case PEACE -> {
                 // Event-driven: LivingChangeTargetEvent hook.
             }
-            case EYE -> give(player, MobEffects.NIGHT_VISION);
+            case EYE -> {
+                give(player, MobEffects.NIGHT_VISION);
+                give(player, MobEffects.INVISIBILITY);
+            }
             case LUCK -> {
                 // Same pair as the Luck conduit.
                 give(player, MobEffects.HERO_OF_THE_VILLAGE, 0);
@@ -705,4 +709,4 @@ public final class CelestialEffects {
             this.radius = radius;
         }
     }
-}
+}

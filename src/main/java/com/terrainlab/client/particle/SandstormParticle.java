@@ -20,7 +20,7 @@ import net.minecraft.util.RandomSource;
  */
 public class SandstormParticle extends SingleQuadParticle {
 
-    public enum Kind { GRAIN, PUFF }
+    public enum Kind { GRAIN, PUFF, MIST }
 
     private static final float[] SAND = {0.86F, 0.76F, 0.55F};
     private static final float[] RED_SAND = {0.78F, 0.46F, 0.26F};
@@ -56,6 +56,16 @@ public class SandstormParticle extends SingleQuadParticle {
             this.lifetime = 30 + this.random.nextInt(30);
             this.baseSize = 0.035F + this.random.nextFloat() * 0.03F;
             this.maxAlpha = 0.9F;
+        } else if (kind == Kind.MIST) {
+            // Marsh mist: a large, faint white cloud that drifts slowly and lasts.
+            this.hasPhysics = false;
+            this.gravity = 0.0F;
+            this.friction = 1.0F;
+            this.lifetime = 200 + this.random.nextInt(100);
+            this.baseSize = 1.5F + this.random.nextFloat() * 1.5F;
+            this.maxAlpha = 0.12F + this.random.nextFloat() * 0.1F;
+            float white = 0.94F + this.random.nextFloat() * 0.06F;
+            this.setColor(white, white, white);
         } else {
             this.hasPhysics = false;
             this.gravity = 0.0F;
@@ -83,7 +93,7 @@ public class SandstormParticle extends SingleQuadParticle {
         }
 
         float life = this.age / (float) this.lifetime;
-        float fadeIn = Mth.clamp(this.age / 6.0F, 0.0F, 1.0F);
+        float fadeIn = Mth.clamp(this.age / (this.kind == Kind.MIST ? 40.0F : 6.0F), 0.0F, 1.0F);
         float fadeOut = Mth.clamp((1.0F - life) / 0.3F, 0.0F, 1.0F);
         this.setAlpha(this.maxAlpha * Math.min(fadeIn, fadeOut));
     }
@@ -94,7 +104,17 @@ public class SandstormParticle extends SingleQuadParticle {
             float life = Mth.clamp((this.age + partialTick) / this.lifetime, 0.0F, 1.0F);
             return this.baseSize * (1.0F + life * 0.8F);
         }
+        if (this.kind == Kind.MIST) {
+            float life = Mth.clamp((this.age + partialTick) / this.lifetime, 0.0F, 1.0F);
+            return this.baseSize * (1.0F + life * 0.4F);
+        }
         return this.baseSize;
+    }
+
+    // Mist stays pale after dark, like the marsh fog.
+    @Override
+    protected int getLightColor(float partialTick) {
+        return this.kind == Kind.MIST ? 0xF000F0 : super.getLightColor(partialTick);
     }
 
     @Override

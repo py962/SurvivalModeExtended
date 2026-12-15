@@ -4,6 +4,7 @@
   "package": "com.terrainlab.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlastResistanceTierMixin",
     "CarvedPumpkinGraniteGolemMixin",
     "MobEffectAiMixin",
     "BrainBlindMixin",
@@ -92,6 +93,9 @@
     "PiglinRandomZombifyTimeMixin",
     "ShieldFireVisualMixin",
     "MapItemMixin",
+    "MapItemNetherFloorMixin",
+    "MapItemSavedDataNetherRotationMixin",
+    "CauldronSnowFillMixin",
     "CartographyTableMenuMixin",
     "MapItemFluidStateAccessor",
     "BandedSeaLevelMixin",

@@ -75,7 +75,7 @@ public class HouseboatEntity extends Boat {
     }
 
     // Full override: AbstractBoat ignores getSinglePassengerXOffset() with two passengers.
-    // Pilot (index 0) sits centred and forward; the passenger sits to the side, slightly behind.
+    // Pilot (index 0) sits centred and forward; the passenger sits just behind the mast, out of the pilot's way.
     @Override
     protected Vec3 getPassengerAttachmentPoint(net.minecraft.world.entity.Entity entity,
                                                EntityDimensions dimensions, float scale) {
@@ -86,12 +86,13 @@ public class HouseboatEntity extends Boat {
             if (i == 0) {
                 forwardOffset = 0.3F;
                 sideOffset = 0.0F;
+                if (entity instanceof net.minecraft.world.entity.animal.Animal) {
+                    forwardOffset += 0.2F;
+                }
             } else {
-                forwardOffset = 0.1F;
-                sideOffset = 0.3F;
-            }
-            if (entity instanceof net.minecraft.world.entity.animal.Animal) {
-                forwardOffset += 0.2F;
+                // In line with the mast, which is half a block off centre.
+                forwardOffset = -0.4F;
+                sideOffset = -0.5F;
             }
         }
         return new Vec3(sideOffset, this.rideHeight(dimensions), forwardOffset).yRot(-this.getYRot() * (float) (Math.PI / 180.0));

@@ -45,7 +45,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import com.terrainlab.entity.AbstractTrailTraderEntity;
@@ -242,13 +241,15 @@ public class CelestialEventHandler {
             );
         }
 
-        if (player.level() instanceof ServerLevel eyeLevel
-                && CelestialConduitRegistry.get(eyeLevel).hasActiveNearby(
-                CelestialVariant.EYE,
-                eyeLevel.dimension(),
-                player.blockPosition()
-        )) {
-            EyeOreSense.scanForPlayer(eyeLevel, player);
+        if (player.level() instanceof ServerLevel eyeLevel) {
+            var eyeConduits = CelestialConduitRegistry.get(eyeLevel).activeCovering(
+                    CelestialVariant.EYE,
+                    eyeLevel.dimension(),
+                    player.blockPosition()
+            );
+            if (!eyeConduits.isEmpty()) {
+                EyeOreSense.scanForPlayer(eyeLevel, player, eyeConduits);
+            }
         }
 
         player.setData(ModAttachments.LUCK_CONDUIT_NEARBY.get(), luckConduitNearby);
@@ -823,13 +824,6 @@ public class CelestialEventHandler {
             if (CelestialDebug.VERBOSE) {
                 CelestialDebug.log("END: blocked Levitation on {}", player.getName().getString());
             }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
-            EyeOreSense.cleanup(serverLevel);
         }
     }
 
