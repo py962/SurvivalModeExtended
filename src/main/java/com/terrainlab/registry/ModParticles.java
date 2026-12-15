@@ -37,6 +37,8 @@ public final class ModParticles {
             PARTICLE_TYPES.register("sandstorm_grain", () -> new SimpleParticleType(false));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SANDSTORM_PUFF =
             PARTICLE_TYPES.register("sandstorm_puff", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MARSH_MIST =
+            PARTICLE_TYPES.register("marsh_mist", () -> new SimpleParticleType(false));
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BREATH =
             PARTICLE_TYPES.register("breath", () -> new SimpleParticleType(false));

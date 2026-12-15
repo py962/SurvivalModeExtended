@@ -114,6 +114,19 @@ public final class VillagerChestMealService {
             return;
         }
 
+        // A fisherman far from the bell eats from his own catch.
+        if (hungry) {
+            ItemStack fish = takeOwnCatch(villager);
+            if (!fish.isEmpty()) {
+                int storeBefore = VillagerFoodAccess.getFoodPoints(villager);
+                applyEffects(villager, level, fish, gameTime);
+                VillagerHungerDebug.meal(villager, fish, storeBefore, VillagerFoodAccess.getFoodPoints(villager));
+                startEating(villager, level, fish, gameTime);
+                villager.setData(ModAttachments.VILLAGER_LAST_CHEST_MEAL_TICK.get(), gameTime);
+                return;
+            }
+        }
+
         Optional<BlockPos> bell = bellInReach(villager, level);
         if (bell.isEmpty()) {
             if (hungry) VillagerHungerDebug.skip(villager,
@@ -137,6 +150,21 @@ public final class VillagerChestMealService {
         if (topUp) {
             villager.getPersistentData().putLong(TOP_UP_DAY_KEY, day);
         }
+    }
+
+    /** One raw cod or salmon from the villager's inventory, returned cooked (it is cooked on delivery anyway). */
+    private static ItemStack takeOwnCatch(Villager villager) {
+        net.minecraft.world.SimpleContainer inventory = villager.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            Item cooked = stack.is(Items.COD) ? Items.COOKED_COD : stack.is(Items.SALMON) ? Items.COOKED_SALMON : null;
+            if (cooked != null) {
+                stack.shrink(1);
+                inventory.setChanged();
+                return new ItemStack(cooked);
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     private static Optional<BlockPos> bellInReach(Villager villager, ServerLevel level) {

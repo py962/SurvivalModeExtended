@@ -30,9 +30,16 @@ public final class MarshMistClient {
     // The mist keeps its daytime brightness after dark instead of fading to black with the fog.
     private static final float MIN_MIST_LIGHT = 1.0F;
 
-    // Fog distances at full mist.
-    private static final float MIST_START = 40.0F;
-    private static final float MIST_END = 50.0F;
+    // Fog distances at full mist: a moderate haze, with the drifting clouds below doing the rest.
+    private static final float MIST_START = 24.0F;
+    private static final float MIST_END = 80.0F;
+
+    // Drifting mist clouds at full strength: expected spawns per tick, spread, height above the
+    // surface (ground or water) and drift speed in blocks per tick.
+    private static final float CLOUDS_PER_TICK = 1.5F;
+    private static final double CLOUD_SPREAD = 24.0;
+    private static final double CLOUD_MAX_HEIGHT = 2.5;
+    private static final double CLOUD_SPEED = 0.015;
 
     // Mist is full when looking horizontally, down, or up to 45 degrees above
     // the horizon, and fades to zero as the view rises from 45 degrees to
@@ -178,6 +185,36 @@ public final class MarshMistClient {
                 : 0.0F;
 
         timeFactor += (timeTarget - timeFactor) * 0.05F;
+
+        spawnClouds(level, player);
+    }
+
+    private static void spawnClouds(ClientLevel level, Player player) {
+        float expected = biomeFraction * timeFactor * CLOUDS_PER_TICK;
+        if (expected <= 0.01F) {
+            return;
+        }
+        net.minecraft.util.RandomSource random = level.getRandom();
+        int count = (int) expected + (random.nextFloat() < expected - (int) expected ? 1 : 0);
+        net.minecraft.world.phys.Vec3 wind = com.terrainlab.weather.Sandstorm.windDirection(level.getGameTime());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int i = 0; i < count; i++) {
+            double x = player.getX() + (random.nextDouble() * 2.0 - 1.0) * CLOUD_SPREAD;
+            double z = player.getZ() + (random.nextDouble() * 2.0 - 1.0) * CLOUD_SPREAD;
+            pos.set(x, player.getY(), z);
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            pos.setY(surface);
+            var biome = level.getBiome(pos);
+            if (!biome.is(ModBiomeSets.MARSH) && !biome.is(ModBiomeSets.FROZEN_MARSH)
+                    && !biome.is(net.minecraft.world.level.biome.Biomes.SWAMP)) {
+                continue;
+            }
+            double y = surface + random.nextDouble() * CLOUD_MAX_HEIGHT;
+            double v = CLOUD_SPEED * (0.7 + random.nextDouble() * 0.6);
+            level.addParticle(com.terrainlab.registry.ModParticles.MARSH_MIST.get(), x, y, z,
+                    wind.x * v, (random.nextDouble() - 0.5) * 0.002, wind.z * v);
+        }
     }
 
     private static float sampleMarsh(ClientLevel level, BlockPos centre) {

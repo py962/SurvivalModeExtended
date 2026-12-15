@@ -156,5 +156,12 @@ public class ModNetwork {
                 com.terrainlab.network.RedstonePortalFlashPacket.STREAM_CODEC,
                 com.terrainlab.network.RedstonePortalFlashPacket::handle
         );
+
+        // Eye conduit ore vision: the ores to light up (see EyeOreSense).
+        registrar.playToClient(
+                com.terrainlab.network.EyeOreSyncPacket.TYPE,
+                com.terrainlab.network.EyeOreSyncPacket.STREAM_CODEC,
+                com.terrainlab.network.EyeOreSyncPacket::handle
+        );
     }
 }

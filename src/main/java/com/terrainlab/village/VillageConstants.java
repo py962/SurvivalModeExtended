@@ -37,7 +37,7 @@ public final class VillageConstants {
     public static final long DUSK_LENGTH_TICKS = 1_500L;
     public static final long NOON_START_TICK = 5_500L;
     public static final long NOON_END_TICK = 6_500L;
-    // Trapped: a day counts as trapped if horizontal wander from the day's start never reaches this (blocks).
+    // Trapped: a day counts as trapped if wander from the day's start (vertical included) never reaches this (blocks).
     public static final double TRAPPED_WANDER_THRESHOLD_BLOCKS = 20.0;
 
     // Consecutive trapped days required before the villager is flagged; one free day resets the streak.

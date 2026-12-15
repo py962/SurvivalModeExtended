@@ -138,6 +138,26 @@ public class CelestialConduitRegistry extends SavedData {
         return false;
     }
 
+    /** Every active conduit of the variant whose range covers the position. */
+    public java.util.List<ConduitRecord> activeCovering(
+            CelestialVariant variant,
+            ResourceKey<Level> dimension,
+            BlockPos pos
+    ) {
+        java.util.List<ConduitRecord> out = new java.util.ArrayList<>();
+        for (ConduitRecord record : conduits.values()) {
+            if (record.active()
+                    && record.variant() == variant
+                    && record.dimension().equals(dimension)
+                    && record.effectRadius() > 0
+                    && record.pos().distSqr(pos)
+                    <= (double) record.effectRadius() * record.effectRadius()) {
+                out.add(record);
+            }
+        }
+        return out;
+    }
+
     /**
      * Finds the active conduit of the requested variant that provides the strongest
      * distance-based effect at a position.
@@ -285,4 +305,4 @@ public class CelestialConduitRegistry extends SavedData {
 
         return Optional.ofNullable(bestInPreferred != null ? bestInPreferred : best);
     }
-}
+}

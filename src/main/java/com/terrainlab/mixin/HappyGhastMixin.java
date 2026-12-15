@@ -261,10 +261,14 @@ public class HappyGhastMixin {
             this.setServerStillTimeout(STILL_REFRESH_TICKS);
         }
 
-        float forward = pilot.zza;
-        // Turn signal: a direct rider's strafe input, or the boat pilot's paddle state.
+        // Held keys from the pilot's last input packet. The player's zza/xxa decay every tick on the
+        // server and are only refreshed when a key changes, so a held key would fade to nothing.
+        net.minecraft.world.entity.player.Input keys = pilot instanceof net.minecraft.server.level.ServerPlayer serverPilot
+                ? serverPilot.getLastClientInput() : net.minecraft.world.entity.player.Input.EMPTY;
+        float forward = keys.forward() == keys.backward() ? 0.0f : (keys.forward() ? 1.0f : -1.0f);
+        // Turn signal: a direct rider's strafe keys, or the boat pilot's paddle state.
         float strafe = directRide
-                ? pilot.xxa
+                ? (keys.left() == keys.right() ? 0.0f : (keys.left() ? 1.0f : -1.0f))
                 : (boat.getPaddleState(1) ? 1.0f : (boat.getPaddleState(0) ? -1.0f : 0.0f));
         float vertical = pilot.isJumping() ? 1.0f
                 : (com.terrainlab.util.ShiftStateCache.isHeld(pilot.getUUID()) ? -1.0f : 0.0f);

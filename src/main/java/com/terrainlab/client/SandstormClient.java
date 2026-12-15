@@ -95,6 +95,8 @@ public final class SandstormClient {
                 sprites -> new SandstormParticle.Provider(sprites, SandstormParticle.Kind.GRAIN));
         event.registerSpriteSet(ModParticles.SANDSTORM_PUFF.get(),
                 sprites -> new SandstormParticle.Provider(sprites, SandstormParticle.Kind.PUFF));
+        event.registerSpriteSet(ModParticles.MARSH_MIST.get(),
+                sprites -> new SandstormParticle.Provider(sprites, SandstormParticle.Kind.MIST));
     }
 
     @SubscribeEvent

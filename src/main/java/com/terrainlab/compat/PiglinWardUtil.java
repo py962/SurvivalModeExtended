@@ -25,6 +25,8 @@ public final class PiglinWardUtil {
 
     public static void applyWard(AbstractPiglin piglin) {
         piglin.setImmuneToZombification(true);
+        // A warded piglin is kept: it never despawns.
+        piglin.setPersistenceRequired();
     }
 
     /** Wards a piglin and awards "piglin_cure" if the cause is a player. */
