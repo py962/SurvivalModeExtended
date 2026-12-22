@@ -17,7 +17,12 @@
         "entity": "this",
         "predicate": {
           "minecraft:predicates": {
-            "minecraft:villager/variant": "minecraft:plains"
+            "minecraft:villager/variant": [
+              "minecraft:plains",
+              "minecraft:savanna",
+              "minecraft:desert",
+              "minecraft:swamp"
+            ]
           }
         }
       },

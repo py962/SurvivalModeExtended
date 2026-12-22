@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class TrapperWolves {
 
     /** The owner saved with the wolves in trappers_lodge.nbt; marks a wolf placed by the lodge. */
-    private static final UUID LODGE_TEMPLATE_OWNER = UUID.fromString("09fcebad-1e05-4181-a33b-ea9919efbde8");
+    public static final UUID LODGE_TEMPLATE_OWNER = UUID.fromString("09fcebad-1e05-4181-a33b-ea9919efbde8");
     private static final double LINK_RANGE = 16.0;
     private static final double PACK_RANGE = 48.0;
 

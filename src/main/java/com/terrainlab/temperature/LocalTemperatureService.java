@@ -14,7 +14,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 
 public final class LocalTemperatureService {
 
-    private static final double SHIELD_TARGET_TEMPERATURE = 20.0;
+    public static final double SHIELD_TARGET_TEMPERATURE = 20.0;
 
     private LocalTemperatureService() {
     }
@@ -68,49 +68,20 @@ public final class LocalTemperatureService {
         double heatContribution = HeatContributionService.getContribution(level, pos);
         double ambient = exposureAdjusted + heatContribution;
 
-        // Shield conduits stabilise ambient environmental temperature towards 20°C.
-        // Query the existing registry rather than scanning the surrounding world.
-        if (level instanceof ServerLevel serverLevel) {
-            ambient = applyShieldTemperatureStabilisation(serverLevel, pos, ambient);
+        // Inside an active Shield conduit's range the air is held at 20°C (registry lookup, no world scan).
+        if (level instanceof ServerLevel serverLevel && isShielded(serverLevel, pos)) {
+            ambient = SHIELD_TARGET_TEMPERATURE;
+        } else if (level.isClientSide() && ShieldZones.covers(pos)) {
+            ambient = SHIELD_TARGET_TEMPERATURE;
         }
 
         return ambient;
     }
 
-    /**
-     * Applies the strongest active Shield conduit effect at this position.
-     *
-     * <p>The temperature approaches 20°C linearly with proximity to the conduit:
-     * it reaches 20°C at the conduit position and has no effect at the radius edge.
-     * Outside all active Shield radii, the ambient temperature is unchanged.
-     */
-    private static double applyShieldTemperatureStabilisation(
-            ServerLevel level,
-            BlockPos pos,
-            double ambient
-    ) {
-        var conduit = CelestialConduitRegistry.get(level)
-                .findStrongestActiveNearby(
-                        CelestialVariant.SHIELD,
-                        level.dimension(),
-                        pos
-                );
-
-        if (conduit.isEmpty()) {
-            return ambient;
-        }
-
-        var record = conduit.get();
-        double radius = record.effectRadius();
-
-        if (radius <= 0.0) {
-            return ambient;
-        }
-
-        double distance = Math.sqrt(record.pos().distSqr(pos));
-        double strength = Math.max(0.0, Math.min(1.0, 1.0 - distance / radius));
-
-        return ambient + (SHIELD_TARGET_TEMPERATURE - ambient) * strength;
+    /** Whether an active Shield conduit's range covers pos. */
+    public static boolean isShielded(ServerLevel level, BlockPos pos) {
+        return CelestialConduitRegistry.get(level)
+                .hasActiveNearby(CelestialVariant.SHIELD, level.dimension(), pos);
     }
 
     /**

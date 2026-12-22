@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * Agility II:  2.0x horizontal distance
  * Agility III: 2.5x horizontal distance
  *
- * The vanilla vertical jump momentum is left unchanged.
+ * The vanilla vertical jump momentum is left unchanged. Applies to elephants too.
  */
 @Mixin(Camel.class)
 public abstract class CamelAgilityMixin {
@@ -49,5 +49,31 @@ public abstract class CamelAgilityMixin {
         double multiplier = 1.0 + (0.5 * level);
 
         return horizontalMomentum * multiplier;
+    }
+
+    @ModifyArg(
+            method = "executeRidersJump",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;"
+            ),
+            index = 1,
+            require = 1
+    )
+    private double terrainlab$agilityKeepsVanillaLift(double lift) {
+        Camel camel = (Camel) (Object) this;
+
+        Holder<Enchantment> agility = ModEnchantments.holder(
+                camel.registryAccess(),
+                ModEnchantments.AGILITY
+        );
+
+        int level = EnchantmentHelper.getItemEnchantmentLevel(
+                agility,
+                camel.getItemBySlot(EquipmentSlot.SADDLE)
+        );
+
+        // Agility also adds jump_strength, which the vanilla lift is built from; divide it back out.
+        return lift / (1.0 + ModEnchantments.agilityJumpBonus(level));
     }
 }

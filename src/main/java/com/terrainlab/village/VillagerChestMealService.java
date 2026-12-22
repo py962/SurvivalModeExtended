@@ -33,8 +33,8 @@ import java.util.Set;
 /**
  * Villagers eat from the village chest ({@link VillageChestService}). On the staggered read, a
  * villager standing within {@link #BELL_REACH} blocks of its bell (MEETING_POINT memory) that is
- * injured, cold, hot or hungry takes ONE item, shows a short eating animation (holds it, eating
- * sounds and crumbs), and gets the food's player effects at double strength:
+ * injured, cold, hot or hungry takes up to two items, shows a short eating animation (holds the first,
+ * eating sounds and crumbs), and gets the foods' player effects at double strength:
  * <ul>
  *   <li>hunger points x2 added to vanilla {@code foodLevel} (which vanilla also spends on breeding);</li>
  *   <li>HEALTH food heals x2 over the same duration ({@link VillagerHealthService#queueHeal});</li>
@@ -43,7 +43,9 @@ import java.util.Set;
  * </ul>
  * Then {@link #MEAL_COOLDOWN_TICKS} before it eats again. Choice: injured -> HEALTH food (apple,
  * carrot, dried kelp, golden carrot last), else any food; cold -> WARMTH food; hot -> COOL food;
- * hungry -> the food with the most hunger points. The first need with a matching item wins.
+ * hungry -> the food with the most hunger points. The first need with a matching item is met first;
+ * a second dip then meets hunger if it is still open (warming, cooling and healing food don't fill),
+ * otherwise the next open need.
  * Bowls and other use-remainders go back into the chest (dropped if it is full).
  */
 public final class VillagerChestMealService {
@@ -140,11 +142,16 @@ public final class VillagerChestMealService {
             if (hungry) VillagerHungerDebug.skip(villager, "no suitable food in the chest at its bell");
             return;
         }
+        int open = needs & ~needsMet(food, needs);
+        ItemStack second = takeFood(level, bell.get(),
+                (open & VillagerMoodService.HUNGRY) != 0 ? VillagerMoodService.HUNGRY : open);
 
-        int storeBefore = VillagerFoodAccess.getFoodPoints(villager);
-        applyEffects(villager, level, food, gameTime);
-        VillagerHungerDebug.meal(villager, food, storeBefore, VillagerFoodAccess.getFoodPoints(villager));
-        returnRemainder(villager, level, bell.get(), food);
+        for (ItemStack dip : second.isEmpty() ? List.of(food) : List.of(food, second)) {
+            int storeBefore = VillagerFoodAccess.getFoodPoints(villager);
+            applyEffects(villager, level, dip, gameTime);
+            VillagerHungerDebug.meal(villager, dip, storeBefore, VillagerFoodAccess.getFoodPoints(villager));
+            returnRemainder(villager, level, bell.get(), dip);
+        }
         startEating(villager, level, food, gameTime);
         villager.setData(ModAttachments.VILLAGER_LAST_CHEST_MEAL_TICK.get(), gameTime);
         if (topUp) {
@@ -210,6 +217,20 @@ public final class VillagerChestMealService {
             return takeBest(level, bell, VillagerChestMealService::hungerPoints);
         }
         return ItemStack.EMPTY;
+    }
+
+    /** Needs a dip met. Injured takes any food when there's no healing food, so it is met whenever present. */
+    private static int needsMet(ItemStack food, int needs) {
+        int met = hungerPoints(food) > 0 ? VillagerMoodService.HUNGRY : 0;
+        FoodCategory category = FoodCategoryTable.getCategory(food.getItem());
+        if ((needs & VillagerMoodService.INJURED) != 0) {
+            met |= VillagerMoodService.INJURED;
+        } else if ((needs & VillagerMoodService.COLD) != 0 && category == FoodCategory.WARMTH) {
+            met |= VillagerMoodService.COLD;
+        } else if ((needs & VillagerMoodService.HOT) != 0 && category == FoodCategory.COOL) {
+            met |= VillagerMoodService.HOT;
+        }
+        return met;
     }
 
     private static ItemStack takeBest(ServerLevel level, BlockPos bell, java.util.function.ToIntFunction<ItemStack> score) {

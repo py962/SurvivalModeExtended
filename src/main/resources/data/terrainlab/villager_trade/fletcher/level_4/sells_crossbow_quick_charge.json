@@ -14,14 +14,14 @@
     "entity": "this",
     "predicate": {
       "minecraft:predicates": {
-        "minecraft:villager/variant": "minecraft:desert"
+        "minecraft:villager/variant": "minecraft:jungle"
       }
     }
   },
   "given_item_modifier": {
     "type": "minecraft:set_enchantments",
     "enchantments": {
-      "minecraft:quick_charge": 3
+      "minecraft:quick_charge": 4
     }
   }
 }

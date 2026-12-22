@@ -2,6 +2,7 @@ package com.terrainlab.client.renderer;
 
 import com.terrainlab.TerrainLab;
 import com.terrainlab.client.ClientAuroraState;
+import com.terrainlab.client.MarshMistClient;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -45,6 +46,8 @@ public class AuroraSkyRenderer {
     private static final float RIBBON_Y_HEIGHT = 60.0f;
     private static final float RIBBON_RADIUS = 200.0f;
 
+    private static final float SHADER_ALPHA_BOOST = 2.0f;
+
     private static final float WAVE_SPEED = 0.015f;
     private static final float SHIMMER_SPEED = 0.03f;
     private static final float DRIFT_SPEED = 0.002f;
@@ -60,6 +63,8 @@ public class AuroraSkyRenderer {
     private static final int[] tempColor = new int[4];
 
     private static long lastLogTick = -1;
+    private static boolean loggedStage = false;
+    private static boolean loggedDraw = false;
 
     @Nullable
     private static GpuBuffer cachedVertexBuffer;
@@ -69,6 +74,9 @@ public class AuroraSkyRenderer {
 
     // Set while building the dark pass: ribbons drawn as translucent black that blot out the sky.
     private static boolean buildingDarkPass = false;
+
+    // Set while building for a shader pack, which needs texture coordinates.
+    private static boolean buildingGlow = false;
 
     @Nullable
     private static RenderPipeline darkAuroraPipeline;
@@ -88,6 +96,7 @@ public class AuroraSkyRenderer {
                     .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
                     .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
                     .build();
+            assignIrisSkyProgram(darkAuroraPipeline);
         }
         return darkAuroraPipeline;
     }
@@ -114,8 +123,45 @@ public class AuroraSkyRenderer {
                     .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
                     .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
                     .build();
+            assignIrisSkyProgram(auroraPipeline);
         }
         return auroraPipeline;
+    }
+
+    @Nullable
+    private static RenderPipeline auroraShaderPipeline;
+
+    @Nullable
+    private static RenderPipeline darkAuroraShaderPipeline;
+
+    private static RenderPipeline getShaderPipeline(boolean dark) {
+        if (auroraShaderPipeline == null) {
+            auroraShaderPipeline = ShaderGlow.pipeline("aurora_glow", BlendFunction.LIGHTNING, PrimitiveTopology.TRIANGLE_STRIP, false);
+            darkAuroraShaderPipeline = ShaderGlow.pipeline("aurora_dark_glow", BlendFunction.TRANSLUCENT, PrimitiveTopology.TRIANGLE_STRIP, false);
+        }
+        return dark ? darkAuroraShaderPipeline : auroraShaderPipeline;
+    }
+
+    /** Iris skips pipelines it has no mapping for, so shader packs never drew the aurora. */
+    private static void assignIrisSkyProgram(RenderPipeline pipeline) {
+        try {
+            Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Class<?> programClass = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
+            Object api = apiClass.getMethod("getInstance").invoke(null);
+            Object program = null;
+            for (Object constant : programClass.getEnumConstants()) {
+                if (((Enum<?>) constant).name().equals("SKY_BASIC")) {
+                    program = constant;
+                }
+            }
+            if (program != null) {
+                apiClass.getMethod("assignPipeline", RenderPipeline.class, programClass).invoke(api, pipeline, program);
+            }
+        } catch (ClassNotFoundException e) {
+            // Iris is not installed.
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            TerrainLab.LOGGER.warn("Could not map the aurora pipeline to Iris", e);
+        }
     }
 
     @SubscribeEvent
@@ -136,6 +182,8 @@ public class AuroraSkyRenderer {
         if (!serverActive) {
             smoothedIntensity = Math.max(0.0f, smoothedIntensity - INTENSITY_LERP_SPEED);
             if (smoothedIntensity <= 0.01f) {
+                loggedStage = false;
+                loggedDraw = false;
                 return;
             }
         } else {
@@ -144,6 +192,11 @@ public class AuroraSkyRenderer {
 
         if (mc.level == null || mc.player == null) {
             return;
+        }
+
+        if (!loggedStage) {
+            loggedStage = true;
+            TerrainLab.LOGGER.info("[AURORA_CLIENT] AfterSky fired, intensity={}", smoothedIntensity);
         }
 
         boolean tinted = ClientAuroraState.isTinted(mc.level.getGameTime());
@@ -169,18 +222,20 @@ public class AuroraSkyRenderer {
 
     private static void renderAurora(LevelRenderState levelRenderState, float intensity, boolean dark) {
         buildingDarkPass = dark;
+        buildingGlow = MarshMistClient.shadersActive();
+        var format = buildingGlow ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR;
         long gameTime = levelRenderState.gameTime;
         float time = (gameTime % (long) TIME_CYCLE) * 0.05f;
 
         int verticesPerRibbon = (SEGMENTS_PER_RIBBON + 1) * 2;
         int degenerateVertices = 2 * (RIBBON_COUNT - 1);
         int totalVertices = (verticesPerRibbon * RIBBON_COUNT) + degenerateVertices;
-        int vertexSize = DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        int vertexSize = format.getVertexSize();
         int bufferSize = totalVertices * vertexSize;
 
         MeshData meshData = null;
         try (ByteBufferBuilder byteBuffer = ByteBufferBuilder.exactlySized(bufferSize)) {
-            BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLE_STRIP, format);
 
             for (int ribbon = 0; ribbon < RIBBON_COUNT; ribbon++) {
                 if (ribbon > 0) {
@@ -217,6 +272,10 @@ public class AuroraSkyRenderer {
                 return;
             }
 
+            if (buildingGlow) {
+                ShaderGlow.whiteTexture();
+            }
+
             GpuBufferSlice transformSlice = RenderSystem.getDynamicUniforms().writeTransform(
                     RenderSystem.getModelViewMatrixCopy(),
                     new Vector4f(1.0f, 1.0f, 1.0f, 1.0f),
@@ -232,11 +291,21 @@ public class AuroraSkyRenderer {
                             depthView,
                             OptionalDouble.empty()
                     )) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(dark ? getDarkAuroraPipeline() : getAuroraPipeline()));
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(buildingGlow
+                        ? getShaderPipeline(dark)
+                        : (dark ? getDarkAuroraPipeline() : getAuroraPipeline())));
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("DynamicTransforms", transformSlice);
+                if (buildingGlow) {
+                    var white = ShaderGlow.whiteTexture();
+                    renderPass.setUniform("Sampler0", white.getTextureView(), white.getSampler());
+                }
                 renderPass.setVertexBuffer(0, vertexBuffer.slice());
                 renderPass.draw(totalVertices, 1, 0, 0);
+                if (!loggedDraw) {
+                    loggedDraw = true;
+                    TerrainLab.LOGGER.info("[AURORA_CLIENT] draw submitted, vertices={}", totalVertices);
+                }
             }
         } finally {
             if (meshData != null) {
@@ -269,6 +338,14 @@ public class AuroraSkyRenderer {
         }
     }
 
+    private static void addVertex(BufferBuilder builder, float x, float y, float z, int r, int g, int b, int a) {
+        var vertex = builder.addVertex(x, y, z);
+        if (buildingGlow) {
+            vertex.setUv(0.5f, 0.5f);
+        }
+        vertex.setColor(r, g, b, a);
+    }
+
     private static void addDegenerateConnection(BufferBuilder builder, int ribbonIndex, float time) {
         float ribbonOffset = ribbonIndex * (float) (Math.PI * 2.0 / RIBBON_COUNT);
         float drift = (time * DRIFT_SPEED) % (float) (Math.PI * 2.0) + ribbonIndex * 1.5f;
@@ -276,8 +353,8 @@ public class AuroraSkyRenderer {
         float x = (float) Math.cos(angle) * RIBBON_RADIUS;
         float z = (float) Math.sin(angle) * RIBBON_RADIUS;
 
-        builder.addVertex(x, RIBBON_Y_OFFSET, z).setColor(0, 0, 0, 0);
-        builder.addVertex(x, RIBBON_Y_OFFSET, z).setColor(0, 0, 0, 0);
+        addVertex(builder, x, RIBBON_Y_OFFSET, z, 0, 0, 0, 0);
+        addVertex(builder, x, RIBBON_Y_OFFSET, z, 0, 0, 0, 0);
     }
 
     private static void buildRibbonVertices(BufferBuilder builder, int ribbonIndex, float time, float intensity) {
@@ -289,6 +366,11 @@ public class AuroraSkyRenderer {
         float waveTime2 = time * WAVE_SPEED * 1.7f;
         float waveTime3 = time * WAVE_SPEED * 0.5f;
         float shimmerTime = time * SHIMMER_SPEED;
+
+        // The textured program shades each triangle one flat colour, so dark ribbons get no gradient there.
+        boolean flat = buildingGlow && buildingDarkPass;
+        float bottomStrength = flat ? 0.5f : 0.3f;
+        float topStrength = flat ? 0.5f : 0.7f;
 
         for (int i = 0; i <= SEGMENTS_PER_RIBBON; i++) {
             float segmentProgress = (float) i / SEGMENTS_PER_RIBBON;
@@ -308,13 +390,11 @@ public class AuroraSkyRenderer {
             float shimmer = (float) Math.sin(shimmerTime + segmentProgress * 10.0f + colorPhase) * 0.5f + 0.5f;
             float edgeFade = (float) Math.sin(segmentProgress * Math.PI);
 
-            getAuroraColor(segmentProgress + colorPhase, shimmer, intensity * 0.3f, edgeFade);
-            builder.addVertex(x, yOffset, z)
-                    .setColor(tempColor[0], tempColor[1], tempColor[2], tempColor[3]);
+            getAuroraColor(segmentProgress + colorPhase, shimmer, intensity * bottomStrength, edgeFade);
+            addVertex(builder, x, yOffset, z, tempColor[0], tempColor[1], tempColor[2], tempColor[3]);
 
-            getAuroraColor(segmentProgress + colorPhase + 0.2f, shimmer, intensity * 0.7f, edgeFade);
-            builder.addVertex(x, yOffset + height, z)
-                    .setColor(tempColor[0], tempColor[1], tempColor[2], tempColor[3]);
+            getAuroraColor(segmentProgress + colorPhase + 0.2f, shimmer, intensity * topStrength, edgeFade);
+            addVertex(builder, x, yOffset + height, z, tempColor[0], tempColor[1], tempColor[2], tempColor[3]);
         }
     }
 
@@ -366,7 +446,9 @@ public class AuroraSkyRenderer {
         g = clamp((int) (g * shimmerBoost), 0, 255);
         b = clamp((int) (b * shimmerBoost), 0, 255);
 
-        int alpha = clamp((int) (intensity * edgeFade * 180), 0, 255);
+        // Packs darken glowing colours and tone-map the result.
+        float boost = buildingGlow ? SHADER_ALPHA_BOOST : 1.0f;
+        int alpha = clamp((int) (intensity * edgeFade * 180 * boost), 0, 255);
 
         tempColor[0] = r;
         tempColor[1] = g;

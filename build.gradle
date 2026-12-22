@@ -39,6 +39,11 @@ base {
     archivesName = "SurvivalModeExtended-neoforge-${minecraft_version}"
 }
 
+// Optional: build outside a synced folder (set sme.buildRoot in ~/.gradle/gradle.properties).
+if (project.hasProperty('sme.buildRoot')) {
+    layout.buildDirectory = file("${project.property('sme.buildRoot')}/${project.name}")
+}
+
 // Minecraft 26.x runs on Java 25, so mods target Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 

@@ -14,6 +14,6 @@ public class SpectralVisionMobEffect extends MobEffect {
     public static final double RADIUS = 32.0;
 
     public SpectralVisionMobEffect() {
-        super(MobEffectCategory.NEUTRAL, 0xD6D6E8); // placeholder pending final palette pass
+        super(MobEffectCategory.NEUTRAL, 0xA99BE0);
     }
 }

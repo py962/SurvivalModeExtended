@@ -52,6 +52,11 @@ public class ModNetwork {
                 com.terrainlab.network.PlayerInternalTempPacket.STREAM_CODEC,
                 com.terrainlab.network.PlayerInternalTempPacket::handle
         );
+        registrar.playToClient(
+                com.terrainlab.network.ShieldZoneSyncPacket.TYPE,
+                com.terrainlab.network.ShieldZoneSyncPacket.STREAM_CODEC,
+                com.terrainlab.network.ShieldZoneSyncPacket::handle
+        );
         // Energy HUD sync; PLAYER_ENERGY is not client-synced, so this is its only path to the client.
         registrar.playToClient(
                 com.terrainlab.network.PlayerEnergyPacket.TYPE,

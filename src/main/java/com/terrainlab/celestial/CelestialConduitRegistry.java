@@ -138,6 +138,20 @@ public class CelestialConduitRegistry extends SavedData {
         return false;
     }
 
+    /** Every active conduit of the variant in the dimension. */
+    public java.util.List<ConduitRecord> activeOf(CelestialVariant variant, ResourceKey<Level> dimension) {
+        java.util.List<ConduitRecord> out = new java.util.ArrayList<>();
+        for (ConduitRecord record : conduits.values()) {
+            if (record.active()
+                    && record.variant() == variant
+                    && record.dimension().equals(dimension)
+                    && record.effectRadius() > 0) {
+                out.add(record);
+            }
+        }
+        return out;
+    }
+
     /** Every active conduit of the variant whose range covers the position. */
     public java.util.List<ConduitRecord> activeCovering(
             CelestialVariant variant,

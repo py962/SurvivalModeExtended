@@ -51,6 +51,10 @@ public class TerrainLabDebugEntry implements DebugScreenEntry {
                 nightFraction
         );
 
+        if (ClientInternalTempState.isShielded()) {
+            ambient = LocalTemperatureService.SHIELD_TARGET_TEMPERATURE;
+        }
+
         float bodyTemp = ClientInternalTempState.getInternalTemp();
 
         long dayNumber = Math.floorDiv(dayTime, 24000L);

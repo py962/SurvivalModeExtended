@@ -26,9 +26,13 @@
 "id": "terrainlab:enchantment.reach.block",
 "attribute": "minecraft:block_interaction_range",
 "amount": {
+"type": "minecraft:lookup",
+"values": [0.5, 1.0, 2.0],
+"fallback": {
 "type": "minecraft:linear",
-"base": 0.5,
-"per_level_above_first": 0.5
+"base": 0.0,
+"per_level_above_first": 1.0
+}
 },
 "operation": "add_value"
 },
@@ -36,9 +40,13 @@
 "id": "terrainlab:enchantment.reach.entity",
 "attribute": "minecraft:entity_interaction_range",
 "amount": {
+"type": "minecraft:lookup",
+"values": [0.5, 1.0, 2.0],
+"fallback": {
 "type": "minecraft:linear",
-"base": 0.5,
-"per_level_above_first": 0.5
+"base": 0.0,
+"per_level_above_first": 1.0
+}
 },
 "operation": "add_value"
 }

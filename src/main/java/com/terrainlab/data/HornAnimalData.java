@@ -65,22 +65,24 @@ public class HornAnimalData extends SavedData {
                     UUIDUtil.CODEC.listOf().fieldOf("retired")
                             .forGetter((HornAnimalData d) -> List.copyOf(d.retired)),
                     Codec.BOOL.optionalFieldOf("backfilled", false)
-                            .forGetter((HornAnimalData d) -> d.backfilled)
-            ).apply(instance, (lvl, animals, retired, backfilled) -> {
+                            .forGetter((HornAnimalData d) -> d.scanVersion > 0),
+                    Codec.INT.optionalFieldOf("scan_version", 0)
+                            .forGetter((HornAnimalData d) -> d.scanVersion)
+            ).apply(instance, (lvl, animals, retired, backfilled, scanVersion) -> {
                 HornAnimalData data = new HornAnimalData(lvl);
                 for (Entry e : animals) {
                     data.entries.put(e.animal(), e);
                 }
                 data.retired.addAll(retired);
-                data.backfilled = backfilled;
+                data.scanVersion = Math.max(scanVersion, backfilled ? 1 : 0);
                 return data;
             }))
     );
 
     private final Map<UUID, Entry> entries = new HashMap<>();
     private final Set<UUID> retired = new HashSet<>();
-    /** Set once the world's saved animals have been scanned (see HornAnimalBackfill). */
-    private boolean backfilled;
+    /** Version of the saved-animal scan this world has had (see HornAnimalBackfill). */
+    private int scanVersion;
 
     public HornAnimalData() {
     }
@@ -153,12 +155,19 @@ public class HornAnimalData extends SavedData {
         return true;
     }
 
-    public boolean isBackfilled() {
-        return backfilled;
+    /** Drops every record held by {@code owner}. */
+    public void removeOwnedBy(UUID owner) {
+        if (entries.values().removeIf(e -> e.owner().equals(owner))) {
+            setDirty();
+        }
     }
 
-    public void markBackfilled() {
-        backfilled = true;
+    public int scanVersion() {
+        return scanVersion;
+    }
+
+    public void markScanned(int version) {
+        scanVersion = version;
         setDirty();
     }
 }

@@ -65,11 +65,7 @@
           "modifier": {
             "type": "minecraft:enchant_randomly",
             "options": [
-              "minecraft:knockback",
-              "minecraft:punch",
-              "minecraft:smite",
-              "minecraft:looting",
-              "minecraft:multishot"
+              "minecraft:channeling"
             ]
           },
           "name": "minecraft:book",
@@ -92,11 +88,35 @@
           "modifier": {
             "type": "minecraft:set_enchantments",
             "enchantments": {
-              "minecraft:wind_burst": 1
+              "minecraft:wind_burst": 3
             }
           },
           "name": "minecraft:book",
-          "weight": 2,
+          "weight": 4,
+          "quality": 3
+        },
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:set_enchantments",
+            "enchantments": {
+              "minecraft:breach": 4
+            }
+          },
+          "name": "minecraft:book",
+          "weight": 4,
+          "quality": 3
+        },
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:set_enchantments",
+            "enchantments": {
+              "minecraft:density": 5
+            }
+          },
+          "name": "minecraft:book",
+          "weight": 4,
           "quality": 3
         },
         {

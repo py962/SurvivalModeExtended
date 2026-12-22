@@ -10,6 +10,7 @@ import com.terrainlab.season.SolarTime;
 import com.terrainlab.season.TemperatureSeason;
 import com.terrainlab.temperature.HeatContributionService;
 import com.terrainlab.temperature.LocalTemperatureService;
+import com.terrainlab.temperature.ShieldZones;
 import com.terrainlab.village.VillagerMoodService;
 import com.terrainlab.weather.Sandstorm;
 import net.minecraft.client.Minecraft;
@@ -99,6 +100,7 @@ public final class ClimateVisualsClient {
         ClientLevel level = minecraft.level;
         Player player = minecraft.player;
         if (level == null || player == null) {
+            ShieldZones.clear();
             heatTarget = 0.0F;
             heat = 0.0F;
             exposure = 1.0F;

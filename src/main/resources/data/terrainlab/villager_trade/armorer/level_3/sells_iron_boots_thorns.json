@@ -21,7 +21,7 @@
   "given_item_modifier": {
     "type": "minecraft:set_enchantments",
     "enchantments": {
-      "minecraft:thorns": 3
+      "minecraft:thorns": 4
     }
   }
 }

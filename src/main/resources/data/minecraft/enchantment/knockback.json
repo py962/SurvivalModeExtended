@@ -9,9 +9,13 @@
         "effect": {
           "type": "minecraft:add",
           "value": {
-            "type": "minecraft:linear",
-            "base": 1.0,
-            "per_level_above_first": 1.0
+            "type": "minecraft:lookup",
+            "values": [1.0, 2.0, 4.0],
+            "fallback": {
+              "type": "minecraft:linear",
+              "base": 1.0,
+              "per_level_above_first": 1.0
+            }
           }
         }
       }
@@ -21,7 +25,7 @@
     "base": 55,
     "per_level_above_first": 20
   },
-  "max_level": 2,
+  "max_level": 3,
   "min_cost": {
     "base": 5,
     "per_level_above_first": 20

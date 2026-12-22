@@ -6,6 +6,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 import com.terrainlab.TerrainLab;
 import com.terrainlab.registry.ModMobEffects;
+import com.terrainlab.temperature.ExposureDelay;
 import com.terrainlab.temperature.PlayerTemperatureConstants;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,7 +61,12 @@ public class FreezingEffectHandler {
         if (!(event.getEntity() instanceof LivingEntity living)) return;
         if (!isFreezing(living)) return;
 
-        if (living instanceof Player && !living.onGround() && living.getDeltaMovement().y > 0.0) {
+        // Cold exposure shows the frost at once; the slowdown follows after a delay.
+        boolean slowed = !isColdExposureOnly(living) || ExposureDelay.elapsed(living);
+
+        if (!slowed) {
+            // overlay only
+        } else if (living instanceof Player && !living.onGround() && living.getDeltaMovement().y > 0.0) {
             // Rising from a jump: no powder-snow drag (it would cut the jump short), just slow sideways
             // movement so jumping isn't a faster way to get about while freezing.
             Vec3 motion = living.getDeltaMovement();

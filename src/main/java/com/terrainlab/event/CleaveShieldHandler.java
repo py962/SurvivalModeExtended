@@ -39,7 +39,7 @@ public final class CleaveShieldHandler {
         }
     }
 
-    /** Extra shield damage from a blocked melee hit: 15 x (level + 1) with a Cleave weapon, else 0. */
+    /** Extra shield damage from a blocked melee hit with a Cleave weapon, else 0. */
     public static int extraShieldDamage(LivingEntity blocker, DamageSource source) {
         Entity attacker = source.getEntity();
 
@@ -65,6 +65,6 @@ public final class CleaveShieldHandler {
 
         int level = EnchantmentHelper.getItemEnchantmentLevel(cleave, weapon);
 
-        return level > 0 ? 15 * (level + 1) : 0;
+        return ModEnchantments.cleaveShieldDamage(level);
     }
 }

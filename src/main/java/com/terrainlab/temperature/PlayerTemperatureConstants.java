@@ -33,6 +33,9 @@ public final class PlayerTemperatureConstants {
     public static final float HEATSTROKE_ENERGY_DRAIN = 0.05F;
     public static final int HEATSTROKE_ENERGY_DRAIN_INTERVAL_TICKS = 100; // 5 s
 
+    // Freezing and Heatstroke from body temperature show at once; their slowdown and energy drain start this much later.
+    public static final int EXPOSURE_PHYSICAL_DELAY_TICKS = 200; // 10 s
+
     // Per-tick restore rate of effect duration toward 20.
     public static final double EFFECT_RESTORE_RATE = 0.15;
 

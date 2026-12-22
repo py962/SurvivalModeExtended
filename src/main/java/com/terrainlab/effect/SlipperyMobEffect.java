@@ -5,6 +5,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 
 public class SlipperyMobEffect extends MobEffect {
     public SlipperyMobEffect() {
-        super(MobEffectCategory.HARMFUL, 0xADD8E6); // placeholder ice-blue
+        super(MobEffectCategory.HARMFUL, 0x1F7A9E);
     }
 }

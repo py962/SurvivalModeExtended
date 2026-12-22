@@ -337,8 +337,10 @@ public class GoatHornSummonHandler {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Entity entity = event.getEntity();
         Entity.RemovalReason reason = entity.getRemovalReason();
-        if (reason == null) return;
-        boolean unloaded = reason == Entity.RemovalReason.UNLOADED_TO_CHUNK
+        // A chunk leaving the loaded area first hides its entities, with no removal reason, and later
+        // unloads them without another event, so the hide is when they are recorded.
+        boolean unloaded = reason == null
+                || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK
                 || reason == Entity.RemovalReason.UNLOADED_WITH_PLAYER;
 
         if (entity instanceof HouseboatEntity boat) {

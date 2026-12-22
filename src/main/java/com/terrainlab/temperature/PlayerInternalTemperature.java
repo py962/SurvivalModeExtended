@@ -38,6 +38,9 @@ public final class PlayerInternalTemperature {
     /** Rain/water cooling last sent to each player's local readout. */
     private static final java.util.Map<java.util.UUID, Float> SHOWN_COOLING = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Whether each player's client was last told they stand in a Shield conduit's range. */
+    private static final java.util.Map<java.util.UUID, Boolean> SHOWN_SHIELDED = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Wetness when fully exposed to rain; -10C of cooling at COOLING_STRENGTH 20C. */
     private static final float RAIN_WETNESS = 0.5F;
 
@@ -169,12 +172,19 @@ public final class PlayerInternalTemperature {
                 immersedNow ? 1.0F : (fullyExposedToRain && !furWorn ? RAIN_WETNESS : 0.0F));
         Float lastShown = SHOWN_COOLING.put(player.getUUID(), shownCooling);
         boolean shownChanged = lastShown == null || lastShown != shownCooling;
+        boolean shielded = player.level() instanceof net.minecraft.server.level.ServerLevel shieldLevel
+                && LocalTemperatureService.isShielded(shieldLevel, pos);
+        Boolean lastShielded = SHOWN_SHIELDED.put(player.getUUID(), shielded);
+        shownChanged |= lastShielded == null || lastShielded != shielded;
+        ShieldZoneSync.tick(player);
+
         if (shownChanged || player.level().getGameTime() % 10 == 0) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
                     player,
                     new com.terrainlab.network.PlayerInternalTempPacket(
                             (float) internalTemp,
-                            shownCooling
+                            shownCooling,
+                            shielded
                     )
             );
         }

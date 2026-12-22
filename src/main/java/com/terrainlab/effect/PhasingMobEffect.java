@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
  */
 public class PhasingMobEffect extends MobEffect {
     public PhasingMobEffect() {
-        super(MobEffectCategory.BENEFICIAL, 0xEF83F0);
+        super(MobEffectCategory.BENEFICIAL, 0xF8C8F8);
     }
 
     @Override

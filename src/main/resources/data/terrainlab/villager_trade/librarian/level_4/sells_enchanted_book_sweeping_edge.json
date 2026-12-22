@@ -14,18 +14,14 @@
     "entity": "this",
     "predicate": {
       "minecraft:predicates": {
-        "minecraft:villager/variant": "minecraft:desert"
+        "minecraft:villager/variant": "minecraft:snow"
       }
     }
   },
   "given_item_modifier": {
     "type": "minecraft:set_enchantments",
     "enchantments": {
-      "minecraft:sweeping_edge": {
-        "type": "minecraft:uniform",
-        "min": 2,
-        "max": 3
-      }
+      "minecraft:sweeping_edge": 4
     }
   }
 }
