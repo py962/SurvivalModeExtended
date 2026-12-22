@@ -38,9 +38,9 @@ public final class WeaponsmithTrades {
 
     // Enchanted Iron Sword (Master). All levels are fixed.
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> SWORD_ENCHANT_BY_TYPE = Map.of(
-            VillagerType.PLAINS, List.of(fixed(Enchantments.UNBREAKING, 3)),
+            VillagerType.PLAINS, List.of(fixed(Enchantments.KNOCKBACK, 3)),
             VillagerType.SAVANNA, List.of(fixed(REACH, 3)),
-            VillagerType.TAIGA, List.of(fixed(Enchantments.KNOCKBACK, 2)),
+            VillagerType.TAIGA, List.of(fixed(Enchantments.UNBREAKING, 3)),
             VillagerType.DESERT, List.of(fixed(QUICKSTRIKE, 4)),
             VillagerType.SNOW, List.of(fixed(Enchantments.SHARPNESS, 5)),
             VillagerType.SWAMP, List.of(fixed(REACH, 2), fixed(Enchantments.KNOCKBACK, 1)),
@@ -48,13 +48,13 @@ public final class WeaponsmithTrades {
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> SWORD_ENCHANT_FALLBACK =
-            List.of(fixed(Enchantments.UNBREAKING, 3));
+            List.of(fixed(Enchantments.KNOCKBACK, 3));
 
     // Enchanted Iron Spear (Expert). All levels are fixed.
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> SPEAR_ENCHANT_BY_TYPE = Map.of(
-            VillagerType.PLAINS, List.of(fixed(Enchantments.UNBREAKING, 3)),
+            VillagerType.PLAINS, List.of(fixed(Enchantments.KNOCKBACK, 3)),
             VillagerType.SAVANNA, List.of(fixed(REACH, 3)),
-            VillagerType.TAIGA, List.of(fixed(Enchantments.KNOCKBACK, 2)),
+            VillagerType.TAIGA, List.of(fixed(Enchantments.UNBREAKING, 3)),
             VillagerType.DESERT, List.of(fixed(QUICKSTRIKE, 4)),
             VillagerType.SNOW, List.of(fixed(Enchantments.SHARPNESS, 5)),
             VillagerType.SWAMP, List.of(fixed(REACH, 2), fixed(Enchantments.KNOCKBACK, 1)),
@@ -62,13 +62,13 @@ public final class WeaponsmithTrades {
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> SPEAR_ENCHANT_FALLBACK =
-            List.of(fixed(Enchantments.UNBREAKING, 3));
+            List.of(fixed(Enchantments.KNOCKBACK, 3));
 
     // Enchanted Iron Axe (Expert). All levels are fixed.
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> AXE_ENCHANT_BY_TYPE = Map.of(
-            VillagerType.PLAINS, List.of(fixed(Enchantments.UNBREAKING, 3)),
+            VillagerType.PLAINS, List.of(fixed(Enchantments.KNOCKBACK, 3)),
             VillagerType.SAVANNA, List.of(fixed(REACH, 3)),
-            VillagerType.TAIGA, List.of(fixed(Enchantments.KNOCKBACK, 2)),
+            VillagerType.TAIGA, List.of(fixed(Enchantments.UNBREAKING, 3)),
             VillagerType.DESERT, List.of(fixed(QUICKSTRIKE, 4)),
             VillagerType.SNOW, List.of(fixed(Enchantments.SHARPNESS, 5)),
             VillagerType.SWAMP, List.of(fixed(REACH, 2), fixed(Enchantments.KNOCKBACK, 1)),
@@ -76,7 +76,7 @@ public final class WeaponsmithTrades {
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> AXE_ENCHANT_FALLBACK =
-            List.of(fixed(Enchantments.UNBREAKING, 3));
+            List.of(fixed(Enchantments.KNOCKBACK, 3));
 
     // Wood Planks: same wood per type as Shield 1.
     private static final Map<ResourceKey<VillagerType>, Item> PLANKS_BY_TYPE = Map.of(

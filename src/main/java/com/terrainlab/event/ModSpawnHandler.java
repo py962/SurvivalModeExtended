@@ -28,6 +28,8 @@ public class ModSpawnHandler {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (!serverLevel.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) return;
 
+        com.terrainlab.difficulty.NewWorldSpawnRamp.markNewWorld(serverLevel);
+
         ServerLevelData settings = event.getSettings();
 
         BlockPos bestPos = findTemperateSpawn(serverLevel);

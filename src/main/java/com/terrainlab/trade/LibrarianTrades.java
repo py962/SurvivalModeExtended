@@ -34,12 +34,12 @@ public final class LibrarianTrades {
     // Enchanted Book 1 (Expert). Levels roll among the top three, never below II.
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> BOOK_1_BY_TYPE = Map.of(
             VillagerType.PLAINS, List.of(ranged(Enchantments.LUNGE, 2, 3)),
-            VillagerType.SAVANNA, List.of(ranged(Enchantments.FIRE_ASPECT, 2, 2)),
-            VillagerType.TAIGA, List.of(ranged(ModEnchantments.CLEAVE, 2, 3)),
-            VillagerType.DESERT, List.of(ranged(Enchantments.SWEEPING_EDGE, 2, 3)),
-            VillagerType.SNOW, List.of(ranged(Enchantments.FLAME, 1, 1)),
+            VillagerType.SAVANNA, List.of(ranged(Enchantments.LUCK_OF_THE_SEA, 3, 3)),
+            VillagerType.TAIGA, List.of(ranged(Enchantments.FIRE_ASPECT, 2, 2)),
+            VillagerType.DESERT, List.of(ranged(Enchantments.FLAME, 1, 1)),
+            VillagerType.SNOW, List.of(ranged(Enchantments.SWEEPING_EDGE, 4, 4)),
             VillagerType.SWAMP, List.of(ranged(Enchantments.RESPIRATION, 2, 3)),
-            VillagerType.JUNGLE, List.of(ranged(Enchantments.BANE_OF_ARTHROPODS, 3, 5))
+            VillagerType.JUNGLE, List.of(ranged(Enchantments.BANE_OF_ARTHROPODS, 4, 5))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> BOOK_1_FALLBACK =
@@ -49,7 +49,7 @@ public final class LibrarianTrades {
     private static final Map<ResourceKey<VillagerType>, List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance>> BOOK_2_BY_TYPE = Map.of(
             VillagerType.PLAINS, List.of(ranged(Enchantments.SMITE, 4, 5)),
             VillagerType.SAVANNA, List.of(ranged(Enchantments.IMPALING, 4, 5)),
-            VillagerType.TAIGA, List.of(ranged(Enchantments.BREACH, 3, 4)),
+            VillagerType.TAIGA, List.of(ranged(ModEnchantments.CLEAVE, 4, 4)),
             VillagerType.DESERT, List.of(ranged(Enchantments.LOOTING, 2, 3)),
             VillagerType.SNOW, List.of(ranged(Enchantments.FORTUNE, 2, 3)),
             VillagerType.SWAMP, List.of(ranged(Enchantments.MENDING, 1, 1)),

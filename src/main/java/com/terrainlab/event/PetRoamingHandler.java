@@ -25,7 +25,9 @@ import java.util.Optional;
 
 /**
  * Keeps tamed anchored pets (wolves, cats, geese, owls, vultures - see {@link AnchoredPets}) within {@link #ROAM_RADIUS} of a roaming centre: their bed
- * anchor if set, otherwise the owner's position. Uses the vanilla Mob home, refreshed about
+ * anchor if set, otherwise the owner's position. A wolf with no bed anchor stays within
+ * {@link #UNANCHORED_WOLF_RADIUS} of its owner instead, and stops following once the owner is more than
+ * 64 blocks away, waiting where it was left until they come back or a goat horn calls it. Uses the vanilla Mob home, refreshed about
  * once a second (leashing overwrites it, so leashed pets are skipped). An anchor whose bed (or
  * respawn anchor) is gone is cleared, so the pet follows its owner's zone until the next spawn set.
  * At night (an hour either side of the bed window) a bed-anchored wolf or cat's zone shrinks to
@@ -45,6 +47,12 @@ public class PetRoamingHandler {
 
     /** Night zone around a bed anchor; matches the wolf carpet search radius. */
     public static final int NIGHT_RADIUS = 16;
+
+    /** Zone around the owner for a wolf not yet bed-anchored: close enough to be anchored and to reach the carpets. */
+    public static final int UNANCHORED_WOLF_RADIUS = 16;
+
+    /** Squared distance (64 blocks) beyond which a wolf with no bed anchor stops following its owner. */
+    private static final double WOLF_GIVE_UP_DIST_SQ = 64.0 * 64.0;
 
     // 18:30 to 05:30 on the unwarped clock: the bed window plus an hour each side.
     private static final long NIGHT_START = SolarTime.BED_START - 1000L;
@@ -148,11 +156,21 @@ public class PetRoamingHandler {
                 // if (DEBUG_LOGGING) TerrainLab.LOGGER.info("[PET_ROAM] {} owner not loaded here - leaving home unchanged", pet);
                 return;
             }
+            if (pet instanceof Wolf && pet.distanceToSqr(owner) > WOLF_GIVE_UP_DIST_SQ) {
+                if (!pet.hasHome() || !pet.isWithinHome()) {
+                    pet.setHomeTo(pet.blockPosition(), UNANCHORED_WOLF_RADIUS);
+                }
+                return;
+            }
             centre = owner.blockPosition();
         }
 
-        int radius = anchored && (pet instanceof Wolf || pet instanceof Cat) && isGatheringTime(pet)
-                ? NIGHT_RADIUS : ROAM_RADIUS;
+        int radius;
+        if (anchored) {
+            radius = (pet instanceof Wolf || pet instanceof Cat) && isGatheringTime(pet) ? NIGHT_RADIUS : ROAM_RADIUS;
+        } else {
+            radius = pet instanceof Wolf ? UNANCHORED_WOLF_RADIUS : ROAM_RADIUS;
+        }
         double tolerance = anchored ? 0.0 : OWNER_RECENTRE_DIST_SQ;
         boolean needsUpdate = !pet.hasHome()
                 || pet.getHomeRadius() != radius

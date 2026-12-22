@@ -2,11 +2,14 @@ package com.terrainlab.effect;
 
 import com.terrainlab.energy.PlayerEnergyConstants;
 import com.terrainlab.registry.ModAttachments;
+import com.terrainlab.registry.ModMobEffects;
+import com.terrainlab.temperature.ExposureDelay;
 import com.terrainlab.temperature.PlayerTemperatureConstants;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -27,6 +30,13 @@ public class HeatstrokeMobEffect extends MobEffect {
     @Override
     public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
         if (!(entity instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) {
+            return true;
+        }
+        // Body-temperature heatstroke drains only after the exposure delay; potion heatstroke drains at once.
+        MobEffectInstance instance = player.getEffect(ModMobEffects.HEATSTROKE);
+        boolean fromExposure = instance != null && !instance.isVisible()
+                && instance.getDuration() <= PlayerTemperatureConstants.EFFECT_REFRESH_TICKS;
+        if (fromExposure && !ExposureDelay.elapsed(player)) {
             return true;
         }
         if (level.getGameTime() % PlayerTemperatureConstants.HEATSTROKE_ENERGY_DRAIN_INTERVAL_TICKS != 0) {

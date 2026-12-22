@@ -34,7 +34,7 @@ public final class ArmorerTrades {
             VillagerType.DESERT, List.of(fixed(Enchantments.FIRE_PROTECTION, 4)),
             VillagerType.SNOW, List.of(fixed(Enchantments.PROTECTION, 4)),
             VillagerType.SWAMP, List.of(fixed(Enchantments.PROJECTILE_PROTECTION, 4)),
-            VillagerType.JUNGLE, List.of(fixed(Enchantments.THORNS, 3))
+            VillagerType.JUNGLE, List.of(fixed(Enchantments.THORNS, 4))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> ENCHANT_PAIR_FALLBACK =

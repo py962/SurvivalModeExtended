@@ -33,6 +33,9 @@ public final class ThermometerTooltipClient {
         TemperatureSeason season = SeasonManager.getCurrentTemperatureSeason(level.getGameTime(), offset);
         double nightFraction = com.terrainlab.season.SolarTime.nightFraction(level);
         double celsius = LocalTemperatureService.getAmbientTemperature(level, pos, season, nightFraction);
+        if (com.terrainlab.client.ClientInternalTempState.isShielded()) {
+            celsius = LocalTemperatureService.SHIELD_TARGET_TEMPERATURE;
+        }
         return ThermometerBand.fromCelsius(celsius);
     }
 }

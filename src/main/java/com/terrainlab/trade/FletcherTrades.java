@@ -73,10 +73,10 @@ public final class FletcherTrades {
             VillagerType.PLAINS, List.of(fixed(Enchantments.MULTISHOT, 1)),
             VillagerType.SAVANNA, List.of(fixed(Enchantments.UNBREAKING, 3)),
             VillagerType.TAIGA, List.of(fixed(Enchantments.QUICK_CHARGE, 2), fixed(Enchantments.UNBREAKING, 2)),
-            VillagerType.DESERT, List.of(fixed(Enchantments.QUICK_CHARGE, 3)),
+            VillagerType.DESERT, List.of(fixed(Enchantments.PIERCING, 4)),
             VillagerType.SNOW, List.of(fixed(Enchantments.PIERCING, 2), fixed(Enchantments.QUICK_CHARGE, 2)),
             VillagerType.SWAMP, List.of(fixed(Enchantments.PIERCING, 2), fixed(Enchantments.UNBREAKING, 2)),
-            VillagerType.JUNGLE, List.of(fixed(Enchantments.PIERCING, 4))
+            VillagerType.JUNGLE, List.of(fixed(Enchantments.QUICK_CHARGE, 4))
     );
     // Plains set.
     private static final List<TradeListings.VillagerTypeEnchantedSellListing.EnchantmentInstance> CROSSBOW_ENCHANT_FALLBACK =

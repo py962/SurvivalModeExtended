@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.terrainlab.blockentity.CelestialForgeBlockEntity;
+import com.terrainlab.client.MarshMistClient;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -61,6 +62,23 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
             .build();
     private static final RenderType DARK_RAYS =
             RenderType.create("terrainlab_dark_rays", RenderSetup.builder(DARK_RAYS_PIPELINE).sortOnUpload().createRenderSetup());
+
+    // Under a shader pack: packs multiply rays by a texture the dragon-ray type does not have.
+    private static @Nullable RenderType glowRays;
+    private static @Nullable RenderType glowDarkRays;
+
+    private static RenderType glowRays(boolean dark) {
+        if (glowRays == null || glowDarkRays == null) {
+            ShaderGlow.whiteTexture();
+            glowRays = RenderType.create("terrainlab_glow_rays", RenderSetup.builder(
+                    ShaderGlow.pipeline("rays_glow", BlendFunction.LIGHTNING, VertexFormat.Mode.TRIANGLES, true))
+                    .withTexture("Sampler0", ShaderGlow.WHITE).sortOnUpload().createRenderSetup());
+            glowDarkRays = RenderType.create("terrainlab_glow_dark_rays", RenderSetup.builder(
+                    ShaderGlow.pipeline("dark_rays_glow", BlendFunction.TRANSLUCENT, VertexFormat.Mode.TRIANGLES, true))
+                    .withTexture("Sampler0", ShaderGlow.WHITE).sortOnUpload().createRenderSetup());
+        }
+        return dark ? glowDarkRays : glowRays;
+    }
 
     private final ItemModelResolver itemModelResolver;
 
@@ -135,12 +153,17 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         // Rays, drawn twice like the dragon's: once for colour, once for depth.
         poseStack.pushPose();
         poseStack.translate(0.5F, GEM_HEIGHT + bob, 0.5F);
-        if (state.colour == 0x000000) {
+        boolean shaders = MarshMistClient.shadersActive();
+        if (shaders) {
+            submitRays(poseStack, collector, glowRays(state.colour == 0x000000), state);
+        } else if (state.colour == 0x000000) {
             submitRays(poseStack, collector, DARK_RAYS, state);
         } else {
             submitRays(poseStack, collector, RenderTypes.dragonRays(), state);
         }
-        submitRays(poseStack, collector, RenderTypes.dragonRaysDepth(), state);
+        if (!shaders) {
+            submitRays(poseStack, collector, RenderTypes.dragonRaysDepth(), state);
+        }
         poseStack.popPose();
 
         // The gem, turning; it swells and flashes as the transformation completes.
@@ -191,7 +214,9 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         float fadeIn = Mth.clamp(state.transforming ? 1.0F : time / 40.0F, 0.0F, 1.0F);
         int centreAlpha = (int) (fadeIn * (state.transforming ? 230 : 170));
         int centre = ARGB.color(centreAlpha, state.colour);
-        int edge = ARGB.color(0, state.colour);
+        // Black rays are drawn flat-shaded under a shader pack, where a faded edge would hide them.
+        boolean flat = state.colour == 0x000000 && MarshMistClient.shadersActive();
+        int edge = ARGB.color(flat ? centreAlpha : 0, state.colour);
 
         collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> {
             RandomSource random = RandomSource.create(9127L);
@@ -207,15 +232,15 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
                 rotation.rotationY(spin).rotateX(lean);
                 Matrix4f m = new Matrix4f(pose.pose()).rotate(rotation);
                 float hx = 0.866F * width; // sqrt(3)/2: a triangular shaft
-                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setColor(centre);
-                consumer.addVertex(m, -hx, length, -0.5F * width).setColor(edge);
-                consumer.addVertex(m, hx, length, -0.5F * width).setColor(edge);
-                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setColor(centre);
-                consumer.addVertex(m, hx, length, -0.5F * width).setColor(edge);
-                consumer.addVertex(m, 0.0F, length, width).setColor(edge);
-                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setColor(centre);
-                consumer.addVertex(m, 0.0F, length, width).setColor(edge);
-                consumer.addVertex(m, -hx, length, -0.5F * width).setColor(edge);
+                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setUv(0.5F, 0.5F).setColor(centre);
+                consumer.addVertex(m, -hx, length, -0.5F * width).setUv(0.5F, 0.5F).setColor(edge);
+                consumer.addVertex(m, hx, length, -0.5F * width).setUv(0.5F, 0.5F).setColor(edge);
+                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setUv(0.5F, 0.5F).setColor(centre);
+                consumer.addVertex(m, hx, length, -0.5F * width).setUv(0.5F, 0.5F).setColor(edge);
+                consumer.addVertex(m, 0.0F, length, width).setUv(0.5F, 0.5F).setColor(edge);
+                consumer.addVertex(m, 0.0F, 0.0F, 0.0F).setUv(0.5F, 0.5F).setColor(centre);
+                consumer.addVertex(m, 0.0F, length, width).setUv(0.5F, 0.5F).setColor(edge);
+                consumer.addVertex(m, -hx, length, -0.5F * width).setUv(0.5F, 0.5F).setColor(edge);
             }
         });
     }

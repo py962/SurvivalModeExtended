@@ -20,9 +20,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Reach on leads: a lead with Reach I/II/III in the main hand leashes mobs 1/2/3 blocks further away.
  * <p>
- * The enchantment's own attribute effect (reach.json) already gives +0.5 entity interaction range per
- * level to anything in the main hand; this tops it up by another +0.5 per level while the held item is a
- * lead. Main hand only: an off-hand lead would otherwise extend the main-hand weapon's attack reach.
+ * The enchantment's own attribute effect (reach.json) already gives entity interaction range to anything
+ * in the main hand; this tops it up to 1 block per level while the held item is a lead. Main hand only: an off-hand lead would otherwise extend the main-hand weapon's attack reach.
  * Server-side; entity_interaction_range is a synced attribute so the client's picking follows.
  */
 @EventBusSubscriber(modid = TerrainLab.MODID)
@@ -30,8 +29,8 @@ public final class ReachLeadHandler {
 
     private static final Identifier MODIFIER_ID =
             Identifier.fromNamespaceAndPath(TerrainLab.MODID, "reach_lead_bonus");
-    /** Extra range per Reach level on a lead, on top of reach.json's 0.5/level. */
-    private static final double BONUS_PER_LEVEL = 0.5;
+    /** Total lead range per Reach level; the enchantment's own bonus is subtracted from it. */
+    private static final double LEAD_RANGE_PER_LEVEL = 1.0;
 
     private ReachLeadHandler() {
     }
@@ -53,7 +52,8 @@ public final class ReachLeadHandler {
             Holder<Enchantment> reach = player.level().registryAccess()
                     .lookupOrThrow(Registries.ENCHANTMENT)
                     .getOrThrow(ModEnchantments.REACH);
-            bonus = EnchantmentHelper.getItemEnchantmentLevel(reach, held) * BONUS_PER_LEVEL;
+            int level = EnchantmentHelper.getItemEnchantmentLevel(reach, held);
+            bonus = Math.max(0.0, level * LEAD_RANGE_PER_LEVEL - ModEnchantments.reachRangeBonus(level));
         }
 
         AttributeModifier current = range.getModifier(MODIFIER_ID);

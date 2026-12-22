@@ -5,6 +5,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 
 public class BorrowingMobEffect extends MobEffect {
     public BorrowingMobEffect() {
-        super(MobEffectCategory.BENEFICIAL, 0xDAA520); // placeholder goldenrod
+        super(MobEffectCategory.BENEFICIAL, 0x892DE5);
     }
 }

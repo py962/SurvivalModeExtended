@@ -5,7 +5,7 @@
   },
   "supported_items": "#minecraft:axes",
   "weight": 5,
-  "max_level": 3,
+  "max_level": 4,
   "min_cost": {
     "base": 8,
     "per_level_above_first": 9

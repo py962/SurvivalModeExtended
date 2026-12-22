@@ -1,18 +1,22 @@
 
-        package com.terrainlab.client;
+package com.terrainlab.client;
 
 import com.terrainlab.TerrainLab;
 import com.terrainlab.registry.ModBiomeSets;
 import com.terrainlab.season.SolarTime;
+import com.terrainlab.weather.Sandstorm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,10 +40,19 @@ public final class MarshMistClient {
 
     // Drifting mist clouds at full strength: expected spawns per tick, spread, height above the
     // surface (ground or water) and drift speed in blocks per tick.
-    private static final float CLOUDS_PER_TICK = 1.5F;
-    private static final double CLOUD_SPREAD = 24.0;
-    private static final double CLOUD_MAX_HEIGHT = 2.5;
-    private static final double CLOUD_SPEED = 0.015;
+    private static final float CLOUDS_PER_TICK = 2.5F;
+    private static final double CLOUD_SPREAD = 100.0;
+    private static final double CLOUD_MIN_HEIGHT = 0.05;
+    private static final double CLOUD_MAX_HEIGHT = 1.0;
+    // With shader packs: more wisps over a wider area, since vanilla fog is gone.
+    private static final float SHADER_DENSITY = 1.5F;
+    private static final double SHADER_SPREAD = 130.0;
+
+    private static final double CLOUD_SPEED = 0.01;
+
+    // Absolute world-height limits for drifting mist clouds.
+    private static final double CLOUD_MIN_Y = 55.0;
+    private static final double CLOUD_MAX_Y = 70.0;
 
     // Mist is full when looking horizontally, down, or up to 45 degrees above
     // the horizon, and fades to zero as the view rises from 45 degrees to
@@ -47,9 +60,9 @@ public final class MarshMistClient {
     private static final float FADE_START_PITCH = 45.0F;
     private static final float FADE_END_PITCH = 90.0F;
 
-    // Eye height above terrain over which the mist clears.
-    private static final float CLEAR_FROM_HEIGHT = 2.5F;
-    private static final float CLEAR_AT_HEIGHT = 10.0F;
+    // Absolute player eye-height range over which atmospheric mist clears.
+    private static final float MIST_FADE_START_Y = 70.0F;
+    private static final float MIST_CUTOFF_Y = 75.0F;
 
     // Solar-time window for the whole night (sunset is 12000, sunrise 0):
     // {fade-in start, full strength, fade-out start, fade-out end}.
@@ -71,6 +84,44 @@ public final class MarshMistClient {
     private static float gazeFactor = 1.0F;
 
     private static long lastGazeNanos;
+
+    private static boolean shaders;
+    private static java.lang.reflect.Method shaderCheck;
+    private static Object irisApi;
+    private static boolean irisLookedUp;
+
+    /**
+     * True while an Iris shader pack is active. Shaders replace vanilla fog, so the
+     * drifting mist has to carry more of the effect.
+     */
+    public static boolean shadersActive() {
+        return shaders;
+    }
+
+    private static void refreshShaders() {
+        if (!irisLookedUp) {
+            irisLookedUp = true;
+
+            try {
+                Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = apiClass.getMethod("getInstance").invoke(null);
+                shaderCheck = apiClass.getMethod("isShaderPackInUse");
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                // Iris is not installed.
+            }
+        }
+
+        if (shaderCheck == null) {
+            shaders = false;
+            return;
+        }
+
+        try {
+            shaders = (Boolean) shaderCheck.invoke(irisApi);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            shaders = false;
+        }
+    }
 
     private MarshMistClient() {
     }
@@ -139,6 +190,10 @@ public final class MarshMistClient {
             return;
         }
 
+        if (level.getGameTime() % 20 == 0) {
+            refreshShaders();
+        }
+
         boolean overworld = level.dimension() == Level.OVERWORLD;
 
         if (!overworld) {
@@ -158,18 +213,13 @@ public final class MarshMistClient {
             exposureTarget = 0.6F * sky * sky;
         }
 
-        // Determine eye height above terrain, ignoring leaves.
-        int floor = level.getHeight(
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                eye.getX(),
-                eye.getZ()
-        );
-
-        float above = (float) player.getEyeY() - floor;
+        // Fade atmospheric mist according to absolute player eye height.
+        // Terrain height no longer affects this calculation.
+        float height = (float) player.getEyeY();
 
         float heightTarget = 1.0F - smoothstep(
-                (above - CLEAR_FROM_HEIGHT)
-                        / (CLEAR_AT_HEIGHT - CLEAR_FROM_HEIGHT)
+                (height - MIST_FADE_START_Y)
+                        / (MIST_CUTOFF_Y - MIST_FADE_START_Y)
         );
 
         // Smooth biome, height and exposure changes.
@@ -190,30 +240,78 @@ public final class MarshMistClient {
     }
 
     private static void spawnClouds(ClientLevel level, Player player) {
-        float expected = biomeFraction * timeFactor * CLOUDS_PER_TICK;
+        float expected = biomeFraction * timeFactor * CLOUDS_PER_TICK
+                * (shaders ? SHADER_DENSITY : 1.0F);
+
         if (expected <= 0.01F) {
             return;
         }
-        net.minecraft.util.RandomSource random = level.getRandom();
-        int count = (int) expected + (random.nextFloat() < expected - (int) expected ? 1 : 0);
-        net.minecraft.world.phys.Vec3 wind = com.terrainlab.weather.Sandstorm.windDirection(level.getGameTime());
+
+        RandomSource random = level.getRandom();
+
+        int count = (int) expected
+                + (random.nextFloat() < expected - (int) expected ? 1 : 0);
+
+        Vec3 wind = Sandstorm.windDirection(level.getGameTime());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
+        double spread = shaders ? SHADER_SPREAD : CLOUD_SPREAD;
+
         for (int i = 0; i < count; i++) {
-            double x = player.getX() + (random.nextDouble() * 2.0 - 1.0) * CLOUD_SPREAD;
-            double z = player.getZ() + (random.nextDouble() * 2.0 - 1.0) * CLOUD_SPREAD;
+            double x = player.getX()
+                    + (random.nextDouble() * 2.0 - 1.0) * spread;
+
+            double z = player.getZ()
+                    + (random.nextDouble() * 2.0 - 1.0) * spread;
+
             pos.set(x, player.getY(), z);
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+
+            int surface = level.getHeight(
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    pos.getX(),
+                    pos.getZ()
+            );
+
             pos.setY(surface);
+
             var biome = level.getBiome(pos);
-            if (!biome.is(ModBiomeSets.MARSH) && !biome.is(ModBiomeSets.FROZEN_MARSH)
-                    && !biome.is(net.minecraft.world.level.biome.Biomes.SWAMP)) {
+
+            if (!biome.is(ModBiomeSets.MARSH)
+                    && !biome.is(ModBiomeSets.FROZEN_MARSH)
+                    && !biome.is(Biomes.SWAMP)) {
                 continue;
             }
-            double y = surface + random.nextDouble() * CLOUD_MAX_HEIGHT;
+
+            // Mist forms over open water and ice, then drifts over low ground.
+            pos.setY(surface - 1);
+            var below = level.getBlockState(pos);
+
+            if (!below.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                    && !below.is(net.minecraft.tags.BlockTags.ICE)) {
+                continue;
+            }
+
+            double y = surface + CLOUD_MIN_HEIGHT
+                    + random.nextDouble() * (CLOUD_MAX_HEIGHT - CLOUD_MIN_HEIGHT);
+
+            // Keep every drifting mist particle inside the absolute Y range.
+            if (y < CLOUD_MIN_Y || y > CLOUD_MAX_Y) {
+                continue;
+            }
+
             double v = CLOUD_SPEED * (0.7 + random.nextDouble() * 0.6);
-            level.addParticle(com.terrainlab.registry.ModParticles.MARSH_MIST.get(), x, y, z,
-                    wind.x * v, (random.nextDouble() - 0.5) * 0.002, wind.z * v);
+
+            level.addParticle(
+                    com.terrainlab.registry.ModParticles.MARSH_MIST.get(),
+                    true,
+                    false,
+                    x,
+                    y,
+                    z,
+                    wind.x * v,
+                    0.0,
+                    wind.z * v
+            );
         }
     }
 
@@ -237,7 +335,7 @@ public final class MarshMistClient {
 
                 if (biome.is(ModBiomeSets.MARSH)
                         || biome.is(ModBiomeSets.FROZEN_MARSH)
-                        || biome.is(net.minecraft.world.level.biome.Biomes.SWAMP)) {
+                        || biome.is(Biomes.SWAMP)) {
                     marsh++;
                 }
             }

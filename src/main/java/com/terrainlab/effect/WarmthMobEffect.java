@@ -5,6 +5,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 
 public class WarmthMobEffect extends MobEffect {
     public WarmthMobEffect() {
-        super(MobEffectCategory.BENEFICIAL, 0xFF8C00); // placeholder warm orange
+        super(MobEffectCategory.BENEFICIAL, 0x7F2214);
     }
 }

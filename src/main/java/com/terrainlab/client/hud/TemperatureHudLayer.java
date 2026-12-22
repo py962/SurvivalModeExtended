@@ -67,6 +67,9 @@ public class TemperatureHudLayer implements GuiLayer {
         var season = SeasonManager.getCurrentTemperatureSeason(gameTime, seasonalOffset);
         double nightFraction = com.terrainlab.season.SolarTime.nightFraction(mc.level); // matches the server
         double ambient = LocalTemperatureService.getAmbientTemperature(mc.level, pos, season, nightFraction);
+        if (ClientInternalTempState.isShielded()) {
+            ambient = LocalTemperatureService.SHIELD_TARGET_TEMPERATURE;
+        }
 
         int outlineTint = scaleColour((float) ambient + ClientInternalTempState.getWetCooling());
 

@@ -1,5 +1,6 @@
 package com.terrainlab.client.particle;
 
+import com.terrainlab.client.MarshMistClient;
 import com.terrainlab.weather.Sandstorm;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Sandstorm particle, spawned by SandstormClient already moving with the wind. GRAIN is
@@ -28,6 +30,8 @@ public class SandstormParticle extends SingleQuadParticle {
     private final Kind kind;
     private final float baseSize;
     private final float maxAlpha;
+    private int terrainFade;
+    private boolean overTerrain;
 
     protected SandstormParticle(
             ClientLevel level,
@@ -57,13 +61,15 @@ public class SandstormParticle extends SingleQuadParticle {
             this.baseSize = 0.035F + this.random.nextFloat() * 0.03F;
             this.maxAlpha = 0.9F;
         } else if (kind == Kind.MIST) {
-            // Marsh mist: a large, faint white cloud that drifts slowly and lasts.
+            // Marsh mist: a huge, dense white cloud that drifts slowly and lasts.
             this.hasPhysics = false;
             this.gravity = 0.0F;
             this.friction = 1.0F;
-            this.lifetime = 200 + this.random.nextInt(100);
-            this.baseSize = 1.5F + this.random.nextFloat() * 1.5F;
-            this.maxAlpha = 0.12F + this.random.nextFloat() * 0.1F;
+            this.lifetime = 1400 + this.random.nextInt(600);
+            boolean shaders = MarshMistClient.shadersActive();
+            this.yd = 0.0;
+            this.baseSize = (14.0F + this.random.nextFloat() * 10.0F) * (shaders ? 1.3F : 1.0F);
+            this.maxAlpha = Math.min(0.75F, (0.30F + this.random.nextFloat() * 0.15F) * (shaders ? 1.6F : 1.0F));
             float white = 0.94F + this.random.nextFloat() * 0.06F;
             this.setColor(white, white, white);
         } else {
@@ -92,10 +98,45 @@ public class SandstormParticle extends SingleQuadParticle {
             return;
         }
 
+        // Mist rolls over low ground but fades out where the terrain rises to its height.
+        if (this.kind == Kind.MIST) {
+            if (this.age % 4 == 0) {
+                this.overTerrain = this.isOverTerrain();
+            }
+
+            this.terrainFade = this.overTerrain ? this.terrainFade + 1 : Math.max(0, this.terrainFade - 1);
+
+            if (this.terrainFade >= 60) {
+                this.remove();
+                return;
+            }
+        }
+
         float life = this.age / (float) this.lifetime;
-        float fadeIn = Mth.clamp(this.age / (this.kind == Kind.MIST ? 40.0F : 6.0F), 0.0F, 1.0F);
+        float fadeIn = Mth.clamp(this.age / (this.kind == Kind.MIST ? 200.0F : 6.0F), 0.0F, 1.0F);
         float fadeOut = Mth.clamp((1.0F - life) / 0.3F, 0.0F, 1.0F);
-        this.setAlpha(this.maxAlpha * Math.min(fadeIn, fadeOut));
+        this.setAlpha(this.maxAlpha * Math.min(fadeIn, fadeOut) * (1.0F - this.terrainFade / 60.0F));
+    }
+
+    private boolean isOverTerrain() {
+        int bx = Mth.floor(this.x);
+        int bz = Mth.floor(this.z);
+
+        if (!this.level.hasChunk(bx >> 4, bz >> 4)) {
+            return true;
+        }
+
+        return this.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) > this.y - 0.25;
+    }
+
+    // Mist lies flat, like a sheet over the water.
+    @Override
+    public SingleQuadParticle.FacingCameraMode getFacingCameraMode() {
+        if (this.kind == Kind.MIST) {
+            return (rotation, camera, partialTick) -> rotation.rotationX(-Mth.HALF_PI);
+        }
+
+        return super.getFacingCameraMode();
     }
 
     @Override
