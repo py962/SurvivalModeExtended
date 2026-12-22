@@ -118,7 +118,7 @@ public final class SeasonalFoliageClient {
         }
         // Vanilla poplar models carry no tintindex, so this only colours the green variant (and its particles).
         event.register(List.of(new SeasonalTint(null, Tree.POPLAR)),
-                Blocks.RED_POPLAR_LEAVES, Blocks.ORANGE_POPLAR_LEAVES, Blocks.YELLOW_POPLAR_LEAVES);
+                com.terrainlab.registry.ModBlocks.RED_POPLAR_LEAVES.get(), com.terrainlab.registry.ModBlocks.ORANGE_POPLAR_LEAVES.get(), com.terrainlab.registry.ModBlocks.YELLOW_POPLAR_LEAVES.get());
         // Cherry: no tint source. Its vanilla model has tintindex 0 but no source, i.e. white; crimson is a texture.
     }
 
@@ -132,8 +132,8 @@ public final class SeasonalFoliageClient {
         register(event, CHERRY_CRIMSON_MODEL, seasonalModel("cherry_leaves_crimson"));
         register(event, POPLAR_FROSTY_MODEL, seasonalModel("poplar_leaves_frosty"));
         register(event, POPLAR_GREEN_MODEL, seasonalModel("poplar_leaves_green"));
-        register(event, POPLAR_ORANGE_MODEL, Identifier.withDefaultNamespace("block/orange_poplar_leaves"));
-        register(event, POPLAR_RED_MODEL, Identifier.withDefaultNamespace("block/red_poplar_leaves"));
+        register(event, POPLAR_ORANGE_MODEL, Identifier.fromNamespaceAndPath(TerrainLab.MODID, "block/orange_poplar_leaves"));
+        register(event, POPLAR_RED_MODEL, Identifier.fromNamespaceAndPath(TerrainLab.MODID, "block/red_poplar_leaves"));
         register(event, POPLAR_DARK_ORANGE_MODEL, seasonalModel("poplar_leaves_dark_orange"));
     }
 
@@ -157,15 +157,15 @@ public final class SeasonalFoliageClient {
         put(cherry, Look.CRIMSON, baked.get(CHERRY_CRIMSON_MODEL));
         wrap(models, Blocks.CHERRY_LEAVES, Tree.CHERRY, cherry);
 
-        // All three poplar leaf blocks look alike in each season; in autumn each block picks vanilla's
-        // orange or red poplar leaves, or the mod's darker orange, by position.
+        // All three poplar leaf blocks look alike in each season; in autumn each block picks the orange or
+        // red poplar leaves, or the darker orange, by position.
         Map<Look, BlockStateModelPart[]> poplar = new EnumMap<>(Look.class);
         put(poplar, Look.FROSTY, baked.get(POPLAR_FROSTY_MODEL));
         put(poplar, Look.GREEN, baked.get(POPLAR_GREEN_MODEL));
         put(poplar, Look.ORANGE, baked.get(POPLAR_ORANGE_MODEL), baked.get(POPLAR_DARK_ORANGE_MODEL), baked.get(POPLAR_RED_MODEL));
-        wrap(models, Blocks.ORANGE_POPLAR_LEAVES, Tree.POPLAR, poplar);
-        wrap(models, Blocks.RED_POPLAR_LEAVES, Tree.POPLAR, poplar);
-        wrap(models, Blocks.YELLOW_POPLAR_LEAVES, Tree.POPLAR, poplar);
+        wrap(models, com.terrainlab.registry.ModBlocks.ORANGE_POPLAR_LEAVES.get(), Tree.POPLAR, poplar);
+        wrap(models, com.terrainlab.registry.ModBlocks.RED_POPLAR_LEAVES.get(), Tree.POPLAR, poplar);
+        wrap(models, com.terrainlab.registry.ModBlocks.YELLOW_POPLAR_LEAVES.get(), Tree.POPLAR, poplar);
         // Oak needs no texture swap: its seasonal look is purely a tint (shaded per block).
     }
 

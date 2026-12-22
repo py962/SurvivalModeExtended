@@ -94,7 +94,7 @@ final class SeasonalLeafRerender {
                 if (!columnTouchesSeasonalBiome(level, cx, cz, probe)) {
                     continue;
                 }
-                minecraft.levelExtractor.setSectionRangeDirty(cx, minSection, cz, cx, maxSection, cz);
+                minecraft.levelRenderer.setSectionRangeDirty(cx, minSection, cz, cx, maxSection, cz);
             }
         }
     }

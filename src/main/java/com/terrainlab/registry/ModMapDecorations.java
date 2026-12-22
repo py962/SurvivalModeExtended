@@ -18,6 +18,7 @@ public final class ModMapDecorations {
             DeferredRegister.create(Registries.MAP_DECORATION_TYPE, TerrainLab.MODID);
 
     public static final DeferredHolder<MapDecorationType, MapDecorationType> PILLAGER_OUTPOST = register("pillager_outpost");
+    public static final DeferredHolder<MapDecorationType, MapDecorationType> DESERT_PYRAMID = register("desert_pyramid");
     public static final DeferredHolder<MapDecorationType, MapDecorationType> IGLOO = register("igloo");
     public static final DeferredHolder<MapDecorationType, MapDecorationType> SHIPWRECK = register("shipwreck");
     public static final DeferredHolder<MapDecorationType, MapDecorationType> RUINED_PORTAL = register("ruined_portal");
@@ -34,7 +35,7 @@ public final class ModMapDecorations {
     // Same flags as vanilla's structure icons: shown in item frames, no map tint, counted.
     private static DeferredHolder<MapDecorationType, MapDecorationType> register(String name) {
         return MAP_DECORATIONS.register(name, () -> new MapDecorationType(
-                Identifier.fromNamespaceAndPath(TerrainLab.MODID, name), true, true));
+                Identifier.fromNamespaceAndPath(TerrainLab.MODID, name), true, MapDecorationType.NO_MAP_COLOR, false, true));
     }
 
     public static void register(IEventBus modEventBus) {

@@ -38,10 +38,10 @@ public abstract class CrossedArmsItemLayerFishingMixin {
         // Right hand: the end of the right forearm box (x -8..-4, y -2..6, z -2..2 in the arms part).
         poseStack.translate(-6.0F / 16.0F, 6.0F / 16.0F, -2.0F / 16.0F);
         // Turn the arms part's frame into a held-item arm angle (relative to the body).
-        poseStack.rotate(Axis.XP, VillagerFishingRodClient.HOLD_ARM_X
-                - VillagerFishingRodClient.ARMS_REST_X - VillagerFishingRodClient.ARMS_RAISE);
-        poseStack.rotateDegrees(Axis.XP, -90.0F);
-        poseStack.rotateDegrees(Axis.YP, 180.0F);
+        poseStack.mulPose(Axis.XP.rotation(VillagerFishingRodClient.HOLD_ARM_X
+                - VillagerFishingRodClient.ARMS_REST_X - VillagerFishingRodClient.ARMS_RAISE));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         ci.cancel();
     }
 }

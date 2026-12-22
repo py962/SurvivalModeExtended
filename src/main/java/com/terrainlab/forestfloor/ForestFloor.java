@@ -34,7 +34,7 @@ public final class ForestFloor {
                     .noOcclusion()
                     .instabreak()
                     .sound(SoundType.LEAF_LITTER)
-                    .pushReaction(PushReaction.POPPED)
+                    .pushReaction(PushReaction.DESTROY)
                     .noLootTable());
 
     /** Season-run key of the last time baseline mushrooms/flowers were added to a chunk. */

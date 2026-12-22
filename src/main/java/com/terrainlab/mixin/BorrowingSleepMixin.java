@@ -5,7 +5,6 @@ import com.mojang.datafixers.util.Either;
 import com.terrainlab.TerrainLab;
 import com.terrainlab.api.BorrowingAccess;
 import com.terrainlab.registry.ModMobEffects;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,11 +97,7 @@ public abstract class BorrowingSleepMixin implements BorrowingAccess {
 
     @ModifyReturnValue(method = "startSleepInBed", at = @At("RETURN"))
     private Either<Player.BedSleepingProblem, Unit> terrainlab$startBorrowing(
-            Either<Player.BedSleepingProblem, Unit> original,
-            net.minecraft.world.level.block.AbstractBedBlock bedBlock,
-            net.minecraft.world.level.block.state.BlockState bedBlockState,
-            net.minecraft.world.attribute.BedRule rule,
-            BlockPos pos) {
+            Either<Player.BedSleepingProblem, Unit> original) {
 
         ServerPlayer self = (ServerPlayer) (Object) this;
 

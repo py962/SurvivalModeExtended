@@ -2,6 +2,11 @@
   "type": "minecraft:chest",
   "pools": [
     {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 6,
+        "max": 7
+      },
       "entries": [
         {
           "type": "minecraft:item",
@@ -15,29 +20,33 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "max": 20,
-              "min": 5
-            }
-          },
           "name": "minecraft:gold_ingot",
-          "weight": 20
+          "weight": 20,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 5,
+                "max": 20
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "max": 8,
-              "min": 5
-            }
-          },
           "name": "minecraft:rail",
-          "weight": 20
+          "weight": 20,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 5,
+                "max": 8
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -46,16 +55,18 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "max": 16,
-              "min": 8
-            }
-          },
           "name": "minecraft:torch",
-          "weight": 20
+          "weight": 20,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 16
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -72,26 +83,6 @@
           "name": "minecraft:chest_minecart",
           "weight": 10
         }
-      ],
-      "rolls": {
-        "type": "minecraft:uniform",
-        "max": 7,
-        "min": 6
-      }
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:instrument": "minecraft:feel_goat_horn"
-            }
-          },
-          "name": "minecraft:goat_horn"
-        }
       ]
     },
     {
@@ -99,68 +90,89 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_potion",
-            "id": "minecraft:fire_resistance"
-          },
-          "name": "minecraft:potion"
-        }
-      ]
-    },
-    {
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_components",
-            "components": {
-              "minecraft:banner_patterns": [
-                {
-                  "color": "cyan",
-                  "pattern": "minecraft:rhombus"
-                },
-                {
-                  "color": "light_gray",
-                  "pattern": "minecraft:stripe_bottom"
-                },
-                {
-                  "color": "gray",
-                  "pattern": "minecraft:stripe_center"
-                },
-                {
-                  "color": "light_gray",
-                  "pattern": "minecraft:border"
-                },
-                {
-                  "color": "black",
-                  "pattern": "minecraft:stripe_middle"
-                },
-                {
-                  "color": "light_gray",
-                  "pattern": "minecraft:half_horizontal"
-                },
-                {
-                  "color": "light_gray",
-                  "pattern": "minecraft:circle"
-                },
-                {
-                  "color": "black",
-                  "pattern": "minecraft:border"
-                }
-              ],
-              "minecraft:tooltip_display": {
-                "hide_tooltip": false,
-                "hidden_components": [
-                  "minecraft:banner_patterns"
-                ]
+          "name": "minecraft:goat_horn",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:instrument": "minecraft:feel_goat_horn"
               }
             }
-          },
-          "name": "terrainlab:ominous_banner",
-          "weight": 1
+          ]
         }
-      ],
-      "rolls": 1
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:potion",
+          "functions": [
+            {
+              "function": "minecraft:set_potion",
+              "id": "minecraft:fire_resistance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "terrainlab:ominous_banner",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:banner_patterns": [
+                  {
+                    "color": "cyan",
+                    "pattern": "minecraft:rhombus"
+                  },
+                  {
+                    "color": "light_gray",
+                    "pattern": "minecraft:stripe_bottom"
+                  },
+                  {
+                    "color": "gray",
+                    "pattern": "minecraft:stripe_center"
+                  },
+                  {
+                    "color": "light_gray",
+                    "pattern": "minecraft:border"
+                  },
+                  {
+                    "color": "black",
+                    "pattern": "minecraft:stripe_middle"
+                  },
+                  {
+                    "color": "light_gray",
+                    "pattern": "minecraft:half_horizontal"
+                  },
+                  {
+                    "color": "light_gray",
+                    "pattern": "minecraft:circle"
+                  },
+                  {
+                    "color": "black",
+                    "pattern": "minecraft:border"
+                  }
+                ],
+                "minecraft:tooltip_display": {
+                  "hide_tooltip": false,
+                  "hidden_components": [
+                    "minecraft:banner_patterns"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "rolls": 1,

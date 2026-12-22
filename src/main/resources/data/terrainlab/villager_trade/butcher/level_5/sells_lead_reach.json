@@ -9,10 +9,12 @@
   "max_uses": 2,
   "xp": 0,
   "reputation_discount": 0.05,
-  "given_item_modifier": {
-    "type": "minecraft:set_enchantments",
-    "enchantments": {
-      "terrainlab:reach": 2
+  "given_item_modifiers": [
+    {
+      "enchantments": {
+        "terrainlab:reach": 2
+      },
+      "function": "minecraft:set_enchantments"
     }
-  }
+  ]
 }

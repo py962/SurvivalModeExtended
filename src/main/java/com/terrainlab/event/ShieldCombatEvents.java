@@ -293,11 +293,9 @@ public final class ShieldCombatEvents {
         attacker.knockback(
                 strength,
                 blocker.getX() - attacker.getX(),
-                blocker.getZ() - attacker.getZ(),
-                attacker.damageSources().mobAttack(blocker),
-                event.getBlockedDamage()
+                blocker.getZ() - attacker.getZ()
         );
-        attacker.needsSync = true;
+        attacker.hurtMarked = true;
     }
 
     /** Vanilla 1.21.11's blocked-hit push, scaled by the knockback rating. */
@@ -324,11 +322,11 @@ public final class ShieldCombatEvents {
             return;
         }
 
-        pushBlocker(blocker, push, xd, zd, scale, source);
+        pushBlocker(blocker, push, xd, zd, scale);
     }
 
-    private static void pushBlocker(LivingEntity blocker, double push, double xd, double zd, float scale, DamageSource source) {
-        blocker.knockback(push * scale, xd, zd, source, 0.0f);
+    private static void pushBlocker(LivingEntity blocker, double push, double xd, double zd, float scale) {
+        blocker.knockback(push * scale, xd, zd);
 
         if (blocker.onGround()) {
             double resistance = blocker.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
@@ -338,7 +336,7 @@ public final class ShieldCombatEvents {
                 blocker.setDeltaMovement(movement.x, hop, movement.z);
             }
         }
-        blocker.needsSync = true;
+        blocker.hurtMarked = true;
     }
 
     /** Evoker fangs are a physical attack: a raised shield blocks them within its cover. */
@@ -400,7 +398,7 @@ public final class ShieldCombatEvents {
         if (!(projectile instanceof ThrownTrident)) {
             projectile.setOwner(blocker);
         }
-        projectile.needsSync = true;
+        projectile.hurtMarked = true;
 
         blocker.getUseItem().hurtAndBreak(
                 ShieldStats.ITEM_DAMAGE_PER_BLOCK,
@@ -408,7 +406,7 @@ public final class ShieldCombatEvents {
                 blocker.getUsedItemHand()
         );
         playBlockSound(blocker);
-        pushBlocker(blocker, BLOCKED_PROJECTILE_PUSH, -incoming.x, -incoming.z, stats.knockbackMultiplier(), blocker.damageSources().generic());
+        pushBlocker(blocker, BLOCKED_PROJECTILE_PUSH, -incoming.x, -incoming.z, stats.knockbackMultiplier());
     }
 
     private static boolean isReflectable(Projectile projectile) {

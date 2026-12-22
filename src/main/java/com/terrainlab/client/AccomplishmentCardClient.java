@@ -21,8 +21,8 @@ import java.util.List;
  * in the world with no screen open (so it waits for the credits, the level-loading screen, chat,
  * etc. to close) for {@link #SETTLE_TICKS} consecutive ticks.
  * <p>
- * Advancement toasts that arrive while a card is pending or open are held back and shown once it
- * closes: the card hides the HUD, and hidden toasts would otherwise time out unseen behind it.
+ * Vanilla 1.21.11 draws toasts above every screen, even with the HUD hidden, so advancement toasts
+ * that arrive while a card is pending or open are held back and shown once it closes.
  */
 @EventBusSubscriber(modid = TerrainLab.MODID, value = Dist.CLIENT)
 public final class AccomplishmentCardClient {
@@ -42,7 +42,7 @@ public final class AccomplishmentCardClient {
     }
 
     private static boolean cardActive() {
-        return pending != null || Minecraft.getInstance().gui.screen() instanceof AccomplishmentScreen;
+        return pending != null || Minecraft.getInstance().screen instanceof AccomplishmentScreen;
     }
 
     @SubscribeEvent
@@ -60,11 +60,11 @@ public final class AccomplishmentCardClient {
             if (!heldToasts.isEmpty() && !cardActive()) {
                 List<Toast> toasts = new ArrayList<>(heldToasts);
                 heldToasts.clear();
-                toasts.forEach(mc.gui.toastManager()::addToast);
+                toasts.forEach(mc.getToastManager()::addToast);
             }
             return;
         }
-        if (mc.player == null || mc.level == null || !mc.player.isAlive() || mc.gui.screen() != null) {
+        if (mc.player == null || mc.level == null || !mc.player.isAlive() || mc.screen != null) {
             idleTicks = 0;
             return;
         }
@@ -74,7 +74,7 @@ public final class AccomplishmentCardClient {
         AccomplishmentCard card = pending;
         pending = null;
         idleTicks = 0;
-        mc.gui.setScreen(new AccomplishmentScreen(card));
+        mc.setScreen(new AccomplishmentScreen(card));
     }
 
     @SubscribeEvent

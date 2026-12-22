@@ -1,5 +1,6 @@
 package com.terrainlab.block;
 
+import com.mojang.serialization.MapCodec;
 import com.terrainlab.blockentity.PotionCauldronBlockEntity;
 import com.terrainlab.event.PotionCauldronInteractions;
 import net.minecraft.core.BlockPos;
@@ -28,10 +29,16 @@ import org.jetbrains.annotations.Nullable;
 public class PotionCauldronBlock extends AbstractCauldronBlock implements EntityBlock {
 
     public static final IntegerProperty LEVEL = LayeredCauldronBlock.LEVEL;
+    public static final MapCodec<PotionCauldronBlock> CODEC = simpleCodec(PotionCauldronBlock::new);
 
     public PotionCauldronBlock(BlockBehaviour.Properties properties) {
         super(properties, PotionCauldronInteractions.POTION_CAULDRON);
         this.registerDefaultState(this.stateDefinition.any().setValue(LEVEL, 1));
+    }
+
+    @Override
+    protected MapCodec<PotionCauldronBlock> codec() {
+        return CODEC;
     }
 
     @Override

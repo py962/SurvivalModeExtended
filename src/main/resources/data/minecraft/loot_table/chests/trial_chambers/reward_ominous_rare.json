@@ -2,6 +2,7 @@
   "type": "minecraft:chest",
   "pools": [
     {
+      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
@@ -15,15 +16,17 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_with_levels",
-            "levels": {
-              "type": "minecraft:uniform",
-              "max": 20,
-              "min": 5
-            },
-            "options": "#minecraft:on_random_loot"
-          },
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "max": 20.0,
+                "min": 5.0
+              },
+              "options": "#minecraft:on_random_loot"
+            }
+          ],
           "name": "minecraft:crossbow",
           "weight": 4
         },
@@ -34,87 +37,105 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_with_levels",
-            "levels": {
-              "type": "minecraft:uniform",
-              "max": 20,
-              "min": 10
-            },
-            "options": "#minecraft:on_random_loot"
-          },
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "max": 20.0,
+                "min": 10.0
+              },
+              "options": "#minecraft:on_random_loot"
+            }
+          ],
           "name": "minecraft:diamond_axe",
           "weight": 3
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_with_levels",
-            "levels": {
-              "type": "minecraft:uniform",
-              "max": 20,
-              "min": 10
-            },
-            "options": "#minecraft:on_random_loot"
-          },
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "max": 20.0,
+                "min": 10.0
+              },
+              "options": "#minecraft:on_random_loot"
+            }
+          ],
           "name": "minecraft:diamond_chestplate",
           "weight": 3
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_randomly",
-            "options": [
-              "minecraft:channeling"
-            ]
-          },
+          "functions": [
+            {
+              "function": "minecraft:enchant_randomly",
+              "options": [
+                "minecraft:channeling"
+              ]
+            }
+          ],
           "name": "minecraft:book",
           "weight": 2
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_randomly",
-            "options": [
-              "minecraft:density"
-            ]
-          },
+          "functions": [
+            {
+              "function": "minecraft:enchant_randomly",
+              "options": [
+                "minecraft:breach",
+                "minecraft:density"
+              ]
+            }
+          ],
           "name": "minecraft:book",
           "weight": 2,
           "quality": 3
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_enchantments",
-            "enchantments": {
-              "minecraft:wind_burst": 3
+          "functions": [
+            {
+              "add": false,
+              "enchantments": {
+                "minecraft:wind_burst": 3.0
+              },
+              "function": "minecraft:set_enchantments"
             }
-          },
+          ],
           "name": "minecraft:book",
           "weight": 4,
           "quality": 3
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_enchantments",
-            "enchantments": {
-              "minecraft:breach": 4
+          "functions": [
+            {
+              "add": false,
+              "enchantments": {
+                "minecraft:breach": 4.0
+              },
+              "function": "minecraft:set_enchantments"
             }
-          },
+          ],
           "name": "minecraft:book",
           "weight": 4,
           "quality": 3
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_enchantments",
-            "enchantments": {
-              "minecraft:density": 5
+          "functions": [
+            {
+              "add": false,
+              "enchantments": {
+                "minecraft:density": 5.0
+              },
+              "function": "minecraft:set_enchantments"
             }
-          },
+          ],
           "name": "minecraft:book",
           "weight": 4,
           "quality": 3
@@ -125,7 +146,7 @@
           "quality": 3
         }
       ],
-      "rolls": 1
+      "rolls": 1.0
     }
   ],
   "random_sequence": "minecraft:chests/trial_chambers/reward_ominous_rare"

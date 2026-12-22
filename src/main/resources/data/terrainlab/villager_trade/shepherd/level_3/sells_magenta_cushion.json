@@ -3,19 +3,19 @@
     "id": "minecraft:emerald"
   },
   "gives": {
-    "id": "minecraft:magenta_cushion",
+    "id": "terrainlab:magenta_cushion",
     "count": 3
   },
   "max_uses": 8,
   "xp": 5,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:snow"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   }
 }

@@ -307,7 +307,7 @@ public class ElephantEntity extends Camel {
         // Clean up any temporary bed saved by a previous session.
         if (staleBedPos != null || staleBedFootPos != null) {
             for (BlockPos stale : new BlockPos[]{staleBedPos, staleBedFootPos}) {
-                if (stale != null && level().getBlockState(stale).is(Blocks.BED.red())) {
+                if (stale != null && level().getBlockState(stale).is(Blocks.RED_BED)) {
                     level().setBlock(
                             stale,
                             Blocks.AIR.defaultBlockState(),
@@ -458,7 +458,7 @@ public class ElephantEntity extends Camel {
             this.chargeHits.add(target.getUUID());
             DamageSource source = this.damageSources().mobAttack(this);
             target.hurtServer(level, source, CHARGE_DAMAGE);
-            target.knockback(CHARGE_KNOCKBACK, this.getX() - target.getX(), this.getZ() - target.getZ(), source, CHARGE_DAMAGE);
+            target.knockback(CHARGE_KNOCKBACK, this.getX() - target.getX(), this.getZ() - target.getZ());
         }
     }
 
@@ -534,12 +534,12 @@ public class ElephantEntity extends Camel {
             return;
         }
 
-        BlockState footState = Blocks.BED.red().defaultBlockState()
+        BlockState footState = Blocks.RED_BED.defaultBlockState()
                 .setValue(BedBlock.FACING, bedFacing)
                 .setValue(BedBlock.PART, BedPart.FOOT)
                 .setValue(BedBlock.OCCUPIED, false);
 
-        BlockState headState = Blocks.BED.red().defaultBlockState()
+        BlockState headState = Blocks.RED_BED.defaultBlockState()
                 .setValue(BedBlock.FACING, bedFacing)
                 .setValue(BedBlock.PART, BedPart.HEAD)
                 .setValue(BedBlock.OCCUPIED, false);
@@ -550,9 +550,7 @@ public class ElephantEntity extends Camel {
         tempBedPos = headPos;
         tempBedFootPos = footPos;
 
-        net.minecraft.world.level.block.AbstractBedBlock bedBlock =
-                (net.minecraft.world.level.block.AbstractBedBlock) headState.getBlock();
-        var result = player.startSleepInBed(bedBlock, headState, bedBlock.getBedRule(level, headPos), headPos);
+        var result = player.startSleepInBed(headPos);
 
         // Preserve the existing fallback for the NOT_SAFE sleep result.
         if (result.left().isPresent()
@@ -611,7 +609,7 @@ public class ElephantEntity extends Camel {
 
     private void removeTempBed() {
         if (tempBedPos != null) {
-            if (level().getBlockState(tempBedPos).is(Blocks.BED.red())) {
+            if (level().getBlockState(tempBedPos).is(Blocks.RED_BED)) {
                 level().setBlock(
                         tempBedPos,
                         Blocks.AIR.defaultBlockState(),
@@ -623,7 +621,7 @@ public class ElephantEntity extends Camel {
         }
 
         if (tempBedFootPos != null) {
-            if (level().getBlockState(tempBedFootPos).is(Blocks.BED.red())) {
+            if (level().getBlockState(tempBedFootPos).is(Blocks.RED_BED)) {
                 level().setBlock(
                         tempBedFootPos,
                         Blocks.AIR.defaultBlockState(),

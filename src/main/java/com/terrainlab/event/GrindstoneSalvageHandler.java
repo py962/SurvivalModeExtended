@@ -15,7 +15,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.Prediction;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -86,7 +85,7 @@ public final class GrindstoneSalvageHandler {
         }
         event.setXp(0);
         for (int i = 1; i < salvage.size(); i++) {
-            player.getInventory().placeItemBackInInventory(salvage.get(i).copy(), Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(salvage.get(i).copy());
         }
     }
 

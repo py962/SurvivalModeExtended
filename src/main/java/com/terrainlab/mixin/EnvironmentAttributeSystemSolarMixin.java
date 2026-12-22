@@ -21,13 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EnvironmentAttributeSystem.class)
 public abstract class EnvironmentAttributeSystemSolarMixin {
 
-    // Level passed to addDynamicLayers, read by the STORE modifier below (26.x: the timelines read a
+    // Level passed to addDefaultLayers, read by the STORE modifier below (the timelines read a
     // ClockManager instead of a day-time LongSupplier, so the ClockManager local is wrapped).
     @Unique
     private static final ThreadLocal<Level> terrainlab$level = new ThreadLocal<>();
 
     @Inject(
-            method = "addDynamicLayers",
+            method = "addDefaultLayers",
             at = @At("HEAD"),
             require = 1
     )
@@ -40,7 +40,7 @@ public abstract class EnvironmentAttributeSystemSolarMixin {
     }
 
     @ModifyVariable(
-            method = "addDynamicLayers",
+            method = "addDefaultLayers",
             at = @At("STORE"),
             ordinal = 0,
             require = 1
@@ -56,7 +56,7 @@ public abstract class EnvironmentAttributeSystemSolarMixin {
     }
 
     @Inject(
-            method = "addDynamicLayers",
+            method = "addDefaultLayers",
             at = @At("RETURN"),
             require = 1
     )

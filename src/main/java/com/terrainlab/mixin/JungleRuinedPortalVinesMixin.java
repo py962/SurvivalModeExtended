@@ -36,7 +36,7 @@ public abstract class JungleRuinedPortalVinesMixin {
     private void terrainlab$smotherInVines(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
                                            RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos,
                                            CallbackInfo ci) {
-        if (!(this.properties.overgrown() && this.properties.vines())) {
+        if (!(this.properties.overgrown && this.properties.vines)) {
             return;
         }
         BoundingBox box = ((StructurePiece) (Object) this).getBoundingBox();

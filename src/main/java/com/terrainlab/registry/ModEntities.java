@@ -52,8 +52,7 @@ public class ModEntities {
                             .sized(0.5F, 0.5F)
                             .eyeHeight(0.0F)
                             .clientTrackingRange(10)
-                            .noUpdateInterval()
-                            .dontTrackDeltas()
+                            .updateInterval(Integer.MAX_VALUE)
                             .build(net.minecraft.resources.ResourceKey.create(
                                     Registries.ENTITY_TYPE, id)));
 
@@ -67,8 +66,7 @@ public class ModEntities {
                             .sized(0.5F, 0.5F)
                             .eyeHeight(0.0F)
                             .clientTrackingRange(10)
-                            .noUpdateInterval()
-                            .dontTrackDeltas()
+                            .updateInterval(Integer.MAX_VALUE)
                             .build(net.minecraft.resources.ResourceKey.create(
                                     Registries.ENTITY_TYPE, id)));
 
@@ -299,6 +297,10 @@ public class ModEntities {
             boat("azalea_boat", () -> ModItems.AZALEA_BOAT.get());
     public static final DeferredHolder<EntityType<?>, EntityType<ChestBoat>> AZALEA_CHEST_BOAT =
             chestBoat("azalea_chest_boat", () -> ModItems.AZALEA_CHEST_BOAT.get());
+    public static final DeferredHolder<EntityType<?>, EntityType<Boat>> POPLAR_BOAT =
+            boat("poplar_boat", () -> ModItems.POPLAR_BOAT.get());
+    public static final DeferredHolder<EntityType<?>, EntityType<ChestBoat>> POPLAR_CHEST_BOAT =
+            chestBoat("poplar_chest_boat", () -> ModItems.POPLAR_CHEST_BOAT.get());
     public static final DeferredHolder<EntityType<?>, EntityType<Boat>> ENDERWOOD_BOAT =
             boat("enderwood_boat", () -> ModItems.ENDERWOOD_BOAT.get());
     public static final DeferredHolder<EntityType<?>, EntityType<ChestBoat>> ENDERWOOD_CHEST_BOAT =
@@ -329,16 +331,5 @@ public class ModEntities {
 
     public static void register(IEventBus modEventBus) {
         ENTITY_TYPES.register(modEventBus);
-        // The 1.21.11 version's backported cushion entity becomes the vanilla cushion on upgrade
-        // (same saved data: "block_pos" and "color").
-        ENTITY_TYPES.addAlias(
-                net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "cushion"),
-                net.minecraft.resources.Identifier.withDefaultNamespace("cushion"));
-        // The 1.21.11 version's backported poplar boats become vanilla's poplar boats on upgrade.
-        for (String id : java.util.List.of("poplar_boat", "poplar_chest_boat")) {
-            ENTITY_TYPES.addAlias(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, id),
-                    net.minecraft.resources.Identifier.withDefaultNamespace(id));
-        }
     }
 }

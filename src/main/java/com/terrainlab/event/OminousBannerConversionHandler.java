@@ -61,13 +61,13 @@ public final class OminousBannerConversionHandler {
             if (own != null && !own.layers().isEmpty()) {
                 return null;
             }
-            ItemStack white = new ItemStack(Items.BANNER.white(), stack.getCount());
+            ItemStack white = new ItemStack(Items.WHITE_BANNER, stack.getCount());
             if (stack.has(DataComponents.CUSTOM_NAME)) {
                 white.set(DataComponents.CUSTOM_NAME, stack.get(DataComponents.CUSTOM_NAME));
             }
             return white;
         }
-        if (!stack.is(Items.BANNER.white())) {
+        if (!stack.is(Items.WHITE_BANNER)) {
             return null;
         }
         BannerPatternLayers patterns = stack.get(DataComponents.BANNER_PATTERNS);

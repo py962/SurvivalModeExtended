@@ -2,6 +2,7 @@
   "type": "minecraft:chest",
   "pools": [
     {
+      "rolls": 10,
       "entries": [
         {
           "type": "minecraft:item",
@@ -35,24 +36,29 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_potion",
-            "id": "terrainlab:warmth"
-          },
           "name": "minecraft:potion",
-          "weight": 5
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_potion",
+              "id": "terrainlab:warmth"
+            }
+          ]
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_randomly",
-            "options": [
-              "minecraft:channeling",
-              "minecraft:riptide"
-            ]
-          },
           "name": "minecraft:enchanted_book",
-          "weight": 5
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:enchant_randomly",
+              "options": [
+                "minecraft:channeling",
+                "minecraft:impaling",
+                "minecraft:riptide"
+              ]
+            }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -61,26 +67,29 @@
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:enchant_randomly",
-            "options": [
-              "minecraft:aqua_affinity"
-            ]
-          },
           "name": "minecraft:enchanted_book",
-          "weight": 5
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:enchant_randomly",
+              "options": [
+                "minecraft:aqua_affinity"
+              ]
+            }
+          ]
         },
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "minecraft:set_potion",
-            "id": "minecraft:water_breathing"
-          },
           "name": "minecraft:potion",
-          "weight": 5
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_potion",
+              "id": "minecraft:water_breathing"
+            }
+          ]
         }
-      ],
-      "rolls": 10
+      ]
     },
     {
       "rolls": 1,

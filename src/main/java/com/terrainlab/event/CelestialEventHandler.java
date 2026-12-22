@@ -52,7 +52,7 @@ import com.terrainlab.entity.AbstractTrailTraderEntity;
 import javax.annotation.Nullable;
 import java.util.Optional;
 import net.minecraft.world.entity.NeutralMob;
-import net.neoforged.neoforge.event.entity.living.EndermanAngerEvent;
+import net.neoforged.neoforge.event.entity.living.EnderManAngerEvent;
 import java.util.UUID;
 
 public class CelestialEventHandler {
@@ -516,7 +516,7 @@ public class CelestialEventHandler {
      * or an active paired Peace amulet). Hitting it still does, as with every Peace mob.
      */
     @SubscribeEvent
-    public static void onEnderManAnger(EndermanAngerEvent event) {
+    public static void onEnderManAnger(EnderManAngerEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player
                 && !isProvoked(event.getEntity())
                 && isPeaceProtectedPlayer(player)) {

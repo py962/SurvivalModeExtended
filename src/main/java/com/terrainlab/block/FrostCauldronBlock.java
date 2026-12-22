@@ -1,5 +1,6 @@
 package com.terrainlab.block;
 
+import com.mojang.serialization.MapCodec;
 import com.terrainlab.blockentity.FrostCauldronBlockEntity;
 import com.terrainlab.registry.ModBlockEntities;
 import com.terrainlab.registry.ModBlocks;
@@ -41,11 +42,18 @@ public class FrostCauldronBlock extends AbstractCauldronBlock implements EntityB
 
     public static final IntegerProperty LEVEL = LayeredCauldronBlock.LEVEL;
 
+    public static final MapCodec<FrostCauldronBlock> CODEC = simpleCodec(FrostCauldronBlock::new);
+
     private static final CauldronInteraction.Dispatcher NO_INTERACTIONS = new CauldronInteraction.Dispatcher();
 
     public FrostCauldronBlock(BlockBehaviour.Properties properties) {
         super(properties, NO_INTERACTIONS);
         this.registerDefaultState(this.stateDefinition.any().setValue(LEVEL, 1));
+    }
+
+    @Override
+    protected MapCodec<FrostCauldronBlock> codec() {
+        return CODEC;
     }
 
     /**

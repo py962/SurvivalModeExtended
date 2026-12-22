@@ -53,7 +53,7 @@ public final class OffhandAttackIndicator {
 
     private static LocalPlayer activePlayer(Minecraft mc, AttackIndicatorStatus mode) {
         LocalPlayer player = mc.player;
-        if (player == null || mc.gui.hud.isHidden() || mc.options.attackIndicator().get() != mode) {
+        if (player == null || mc.options.hideGui || mc.options.attackIndicator().get() != mode) {
             return null;
         }
         // Hidden when the main hand's own use (e.g. spear charge) will take the right-click.

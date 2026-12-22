@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.raid.Raid;
@@ -60,7 +60,7 @@ public final class RaidOutlawsPirates {
 
     private static void spawnOutlaw(Raid raid, ServerLevel level, int wave, BlockPos pos) {
         Raider outlaw = ModEntities.OUTLAW_RAIDER.get().create(level, EntitySpawnReason.EVENT);
-        Horse horse = EntityTypes.HORSE.create(level, EntitySpawnReason.EVENT);
+        Horse horse = EntityType.HORSE.create(level, EntitySpawnReason.EVENT);
         if (outlaw == null || horse == null) {
             TerrainLab.LOGGER.warn("Could not create a raid outlaw or horse at {}", pos);
             return;
@@ -84,7 +84,7 @@ public final class RaidOutlawsPirates {
         int placed = 0;
         while (placed < pirates) {
             BlockPos spot = scatterOnWater(level, water, random);
-            Boat boat = EntityTypes.OAK_BOAT.create(level, EntitySpawnReason.EVENT);
+            Boat boat = EntityType.OAK_BOAT.create(level, EntitySpawnReason.EVENT);
             if (boat == null) break;
             float yaw = random.nextFloat() * 360.0F;
             boat.setPos(spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5);

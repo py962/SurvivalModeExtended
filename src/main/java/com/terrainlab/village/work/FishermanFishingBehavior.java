@@ -15,7 +15,6 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -270,7 +269,7 @@ public class FishermanFishingBehavior extends AbstractVillagerWorkBehavior {
 
     private void cast(ServerLevel level, Villager body, long now) {
         holdRod(body);
-        body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        body.swing(InteractionHand.MAIN_HAND);
         level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.FISHING_BOBBER_THROW,
                 SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
         level.sendParticles(ParticleTypes.SPLASH, bobber.x, bobber.y, bobber.z, 4, 0.1D, 0.0D, 0.1D, 0.0D);
@@ -284,7 +283,7 @@ public class FishermanFishingBehavior extends AbstractVillagerWorkBehavior {
         level.sendParticles(ParticleTypes.SPLASH, bobber.x, bobber.y, bobber.z, 12, 0.2D, 0.0D, 0.2D, 0.0D);
         level.sendParticles(ParticleTypes.BUBBLE, bobber.x, bobber.y - 0.3D, bobber.z, 8, 0.2D, 0.1D, 0.2D, 0.0D);
         level.sendParticles(ParticleTypes.FISHING, bobber.x, bobber.y, bobber.z, 6, 0.2D, 0.0D, 0.2D, 0.0D);
-        body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        body.swing(InteractionHand.MAIN_HAND);
         level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE,
                 SoundSource.NEUTRAL, 0.5F, 1.0F);
         VillagerWork.giveOrDrop(body, level, rollCatch(level, BlockPos.containing(bobber)));

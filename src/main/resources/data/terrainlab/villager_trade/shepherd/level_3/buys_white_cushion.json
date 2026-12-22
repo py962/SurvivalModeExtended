@@ -1,6 +1,6 @@
 {
   "wants": {
-    "id": "minecraft:white_cushion",
+    "id": "terrainlab:white_cushion",
     "count": 5
   },
   "gives": {
@@ -10,12 +10,10 @@
   "xp": 5,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:inverted",
     "term": {
-      "type": "minecraft:entity_properties",
       "entity": "this",
       "predicate": {
-        "minecraft:predicates": {
+        "predicates": {
           "minecraft:villager/variant": [
             "minecraft:desert",
             "minecraft:jungle",
@@ -26,7 +24,9 @@
             "minecraft:taiga"
           ]
         }
-      }
-    }
+      },
+      "condition": "minecraft:entity_properties"
+    },
+    "condition": "minecraft:inverted"
   }
 }

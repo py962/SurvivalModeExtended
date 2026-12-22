@@ -74,6 +74,7 @@ public class TerrainLab {
         NeoForge.EVENT_BUS.register(ModSpawnHandler.class);
         ModBlockEntities.register(modEventBus);
         ModEntities.register(modEventBus);
+        com.terrainlab.cushion.Cushions.register(modEventBus);
         ModMenuTypes.register(modEventBus);
         NeoForge.EVENT_BUS.register(ModEndermanHandler.class);
         NeoForge.EVENT_BUS.register(ModLeashHandler.class);
@@ -253,7 +254,7 @@ public class TerrainLab {
         // vanilla's grass rule. Extending a vanilla entity's rule may not set a placement type or
         // heightmap (only REPLACE can), so this overload keeps vanilla's.
         event.register(
-                net.minecraft.world.entity.EntityTypes.PIG,
+                net.minecraft.world.entity.EntityType.PIG,
                 (type, level, reason, pos, random) ->
                         level.getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.PODZOL)
                                 && (net.minecraft.world.entity.EntitySpawnReason.ignoresLightRequirements(reason)

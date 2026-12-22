@@ -1,8 +1,8 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": "minecraft:poplar_planks",
+  "ingredient": "terrainlab:poplar_planks",
   "result": {
     "count": 1,
-    "id": "minecraft:poplar_stairs"
+    "id": "terrainlab:poplar_stairs"
   }
 }

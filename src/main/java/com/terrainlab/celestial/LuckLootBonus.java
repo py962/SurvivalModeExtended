@@ -118,13 +118,13 @@ public final class LuckLootBonus {
      * FISHING: THIS_ENTITY is the FishingHook (player = its owner); ATTACKING_ENTITY is the owner too.
      */
     private static @Nullable Player resolvePlayer(LootContext context) {
-        Entity self = context.getOptional(LootContextParams.THIS_ENTITY);
+        Entity self = context.getOptionalParameter(LootContextParams.THIS_ENTITY);
         if (self instanceof Player p) return p;
         if (self instanceof FishingHook hook) {
             Player owner = hook.getPlayerOwner();
             if (owner != null) return owner;
         }
-        Entity attacker = context.getOptional(LootContextParams.ATTACKING_ENTITY);
+        Entity attacker = context.getOptionalParameter(LootContextParams.ATTACKING_ENTITY);
         return attacker instanceof Player p ? p : null;
     }
 }

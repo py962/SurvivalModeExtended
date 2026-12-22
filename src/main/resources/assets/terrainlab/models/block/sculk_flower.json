@@ -1,6 +1,5 @@
 {
   "parent": "minecraft:block/tube_coral",
-  "render_type": "minecraft:cutout",
   "textures": {
     "cross": "terrainlab:block/sculk_flower",
     "particle": "terrainlab:block/sculk_flower"

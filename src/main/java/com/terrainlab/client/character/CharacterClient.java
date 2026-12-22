@@ -52,18 +52,18 @@ public final class CharacterClient {
             CharacterSession.clearPending();
             CharacterSelectScreen select = new CharacterSelectScreen(entry, summary, worldDir, back);
             if (Files.isRegularFile(CharacterRegistry.file(worldDir))) {
-                mc.gui.setScreen(select);
+                mc.setScreen(select);
                 return true;
             }
             // First visit since characters exist: name character 1 (the world's existing progress) and pick its skin.
             CharacterRegistry registry = CharacterRegistry.loadOrCreate(worldDir, mc.getUser().getProfileId(),
                     mc.getUser().getName(), summary.getLastPlayed());
             CharacterRegistry.Entry first = registry.primary();
-            mc.gui.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.first.title"),
+            mc.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.first.title"),
                     CommonComponents.GUI_CONTINUE, registry, first.name(), first.uuid(), first.skin(), first.slim(), back, result -> {
                 registry.replace(first.withName(result.name()).withSkin(result.skin(), result.slim()));
                 registry.save();
-                mc.gui.setScreen(select);
+                mc.setScreen(select);
             }));
             return true;
         } catch (Exception e) {
@@ -104,11 +104,11 @@ public final class CharacterClient {
     public static void beginNewWorld(Screen createScreen, Runnable proceed) {
         Minecraft mc = Minecraft.getInstance();
         GameProfile account = mc.getGameProfile();
-        mc.gui.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.first.title"),
+        mc.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.first.title"),
                 CommonComponents.GUI_CONTINUE, null, CharacterRegistry.sanitizeName(account.name(), "Character 1"), null, null, false,
-                () -> mc.gui.setScreen(createScreen), result -> {
+                () -> mc.setScreen(createScreen), result -> {
             CharacterSession.selectForNewWorld(new CharacterSession.NewWorldCharacter(result.name(), result.skin(), result.slim(), account));
-            mc.gui.setScreen(createScreen);
+            mc.setScreen(createScreen);
             proceed.run();
         }));
     }

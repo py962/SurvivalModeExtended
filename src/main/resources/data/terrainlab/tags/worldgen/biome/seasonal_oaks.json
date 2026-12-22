@@ -6,7 +6,6 @@
     "minecraft:ice_spikes",
     "minecraft:forest",
     "minecraft:birch_forest",
-    "minecraft:dappled_forest",
     "minecraft:pale_garden",
     "minecraft:old_growth_birch_forest",
     "minecraft:old_growth_pine_taiga",
@@ -41,7 +40,6 @@
     "minecraft:dripstone_caves",
     "minecraft:lush_caves",
     "minecraft:deep_dark",
-    "minecraft:sulfur_caves",
     {
       "id": "terrainlab:marsh",
       "required": false

@@ -121,9 +121,9 @@ public class CharacterSelectScreen extends Screen {
     private void create() {
         if (!this.registry.canAdd()) return;
         String defaultName = this.defaultNewName();
-        this.minecraft.gui.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.new.title"),
+        this.minecraft.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.new.title"),
                 Component.translatable("terrainlab.character.new.confirm"), this.registry, defaultName, null, null, false,
-                () -> this.minecraft.gui.setScreen(this), result -> {
+                () -> this.minecraft.setScreen(this), result -> {
             CharacterRegistry.Entry created = this.registry.add(result.name()).withSkin(result.skin(), result.slim());
             this.registry.replace(created);
             this.play(created);
@@ -137,24 +137,24 @@ public class CharacterSelectScreen extends Screen {
     }
 
     private void rename(CharacterRegistry.Entry character) {
-        this.minecraft.gui.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.rename.title"),
+        this.minecraft.setScreen(new CharacterNameScreen(Component.translatable("terrainlab.character.rename.title"),
                 CommonComponents.GUI_DONE, this.registry, character.name(), character.uuid(), character.skin(), character.slim(),
-                () -> this.minecraft.gui.setScreen(this), result -> {
+                () -> this.minecraft.setScreen(this), result -> {
             this.registry.replace(character.withName(result.name()).withSkin(result.skin(), result.slim()));
             this.registry.save();
-            this.minecraft.gui.setScreen(this);
+            this.minecraft.setScreen(this);
         }));
     }
 
     private void confirmDelete(CharacterRegistry.Entry character) {
         if (this.registry.characters().size() <= 1) return;
-        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed && this.registry.characters().size() > 1) {
                 CharacterFiles.delete(this.worldDir, character.uuid());
                 this.registry.remove(character.uuid());
                 this.registry.save();
             }
-            this.minecraft.gui.setScreen(this);
+            this.minecraft.setScreen(this);
         },
                 Component.translatable("terrainlab.character.delete.title", character.name()),
                 Component.translatable("terrainlab.character.delete.message", character.name()),

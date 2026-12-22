@@ -3,20 +3,18 @@ package com.terrainlab.client.renderer;
 import com.terrainlab.TerrainLab;
 import com.terrainlab.client.ClientAuroraState;
 import com.terrainlab.client.MarshMistClient;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import net.minecraft.client.renderer.BindGroupLayouts;
-import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -27,8 +25,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 /**
  * Draws aurora ribbons after the sky pass, fading in and out with the server-synced
@@ -84,17 +82,14 @@ public class AuroraSkyRenderer {
     /** Normal alpha blending, so black ribbons darken the sky (the additive pipeline cannot). */
     private static RenderPipeline getDarkAuroraPipeline() {
         if (darkAuroraPipeline == null) {
-            darkAuroraPipeline = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            darkAuroraPipeline = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
                     .withLocation("terrainlab/pipeline/aurora_dark")
                     .withVertexShader("core/position_color")
                     .withFragmentShader("core/position_color")
                     .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
                     .withCull(false)
-                    // No depth-stencil state: no depth test and no depth write.
-                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
+                    .withDepthStencilState(java.util.Optional.empty())
+                    .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLE_STRIP)
                     .build();
             assignIrisSkyProgram(darkAuroraPipeline);
         }
@@ -106,22 +101,19 @@ public class AuroraSkyRenderer {
 
     private static RenderPipeline getAuroraPipeline() {
         if (auroraPipeline == null) {
-            auroraPipeline = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            auroraPipeline = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
                     .withLocation("terrainlab/pipeline/aurora")
                     .withVertexShader("core/position_color")
                     .withFragmentShader("core/position_color")
                     .withColorTargetState(new ColorTargetState(new BlendFunction(
-                            BlendFactor.SRC_ALPHA,
-                            BlendFactor.ONE,
-                            BlendFactor.ONE,
-                            BlendFactor.ZERO
+                            com.mojang.blaze3d.platform.SourceFactor.SRC_ALPHA,
+                            com.mojang.blaze3d.platform.DestFactor.ONE,
+                            com.mojang.blaze3d.platform.SourceFactor.ONE,
+                            com.mojang.blaze3d.platform.DestFactor.ZERO
                     )))
                     .withCull(false)
-                    // No depth-stencil state: no depth test and no depth write.
-                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
+                    .withDepthStencilState(java.util.Optional.empty())
+                    .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLE_STRIP)
                     .build();
             assignIrisSkyProgram(auroraPipeline);
         }
@@ -136,8 +128,8 @@ public class AuroraSkyRenderer {
 
     private static RenderPipeline getShaderPipeline(boolean dark) {
         if (auroraShaderPipeline == null) {
-            auroraShaderPipeline = ShaderGlow.pipeline("aurora_glow", BlendFunction.LIGHTNING, PrimitiveTopology.TRIANGLE_STRIP, false);
-            darkAuroraShaderPipeline = ShaderGlow.pipeline("aurora_dark_glow", BlendFunction.TRANSLUCENT, PrimitiveTopology.TRIANGLE_STRIP, false);
+            auroraShaderPipeline = ShaderGlow.pipeline("aurora_glow", BlendFunction.LIGHTNING, VertexFormat.Mode.TRIANGLE_STRIP, false);
+            darkAuroraShaderPipeline = ShaderGlow.pipeline("aurora_dark_glow", BlendFunction.TRANSLUCENT, VertexFormat.Mode.TRIANGLE_STRIP, false);
         }
         return dark ? darkAuroraShaderPipeline : auroraShaderPipeline;
     }
@@ -235,7 +227,7 @@ public class AuroraSkyRenderer {
 
         MeshData meshData = null;
         try (ByteBufferBuilder byteBuffer = ByteBufferBuilder.exactlySized(bufferSize)) {
-            BufferBuilder builder = new BufferBuilder(byteBuffer, PrimitiveTopology.TRIANGLE_STRIP, format);
+            BufferBuilder builder = new BufferBuilder(byteBuffer, VertexFormat.Mode.TRIANGLE_STRIP, format);
 
             for (int ribbon = 0; ribbon < RIBBON_COUNT; ribbon++) {
                 if (ribbon > 0) {
@@ -257,7 +249,7 @@ public class AuroraSkyRenderer {
             }
 
             Minecraft mc = Minecraft.getInstance();
-            var renderTarget = mc.gameRenderer.mainRenderTarget();
+            var renderTarget = mc.getMainRenderTarget();
             if (renderTarget == null) {
                 TerrainLab.LOGGER.warn("[AURORA_CLIENT] renderAurora: main render target is null, aborting frame");
                 meshData.close();
@@ -277,7 +269,7 @@ public class AuroraSkyRenderer {
             }
 
             GpuBufferSlice transformSlice = RenderSystem.getDynamicUniforms().writeTransform(
-                    RenderSystem.getModelViewMatrixCopy(),
+                    RenderSystem.getModelViewMatrix(),
                     new Vector4f(1.0f, 1.0f, 1.0f, 1.0f),
                     new Vector3f(0, 0, 0),
                     new Matrix4f()
@@ -287,21 +279,21 @@ public class AuroraSkyRenderer {
                     .createRenderPass(
                             () -> "TerrainAurora",
                             colorView,
-                            Optional.empty(),
+                            OptionalInt.empty(),
                             depthView,
                             OptionalDouble.empty()
                     )) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(buildingGlow
+                renderPass.setPipeline(buildingGlow
                         ? getShaderPipeline(dark)
-                        : (dark ? getDarkAuroraPipeline() : getAuroraPipeline())));
+                        : (dark ? getDarkAuroraPipeline() : getAuroraPipeline()));
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("DynamicTransforms", transformSlice);
                 if (buildingGlow) {
                     var white = ShaderGlow.whiteTexture();
-                    renderPass.setUniform("Sampler0", white.getTextureView(), white.getSampler());
+                    renderPass.bindTexture("Sampler0", white.getTextureView(), white.getSampler());
                 }
-                renderPass.setVertexBuffer(0, vertexBuffer.slice());
-                renderPass.draw(totalVertices, 1, 0, 0);
+                renderPass.setVertexBuffer(0, vertexBuffer);
+                renderPass.draw(0, totalVertices);
                 if (!loggedDraw) {
                     loggedDraw = true;
                     TerrainLab.LOGGER.info("[AURORA_CLIENT] draw submitted, vertices={}", totalVertices);

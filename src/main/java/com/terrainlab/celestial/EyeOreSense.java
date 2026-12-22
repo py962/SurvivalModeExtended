@@ -11,7 +11,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -67,12 +66,12 @@ public final class EyeOreSense {
 
     static {
         ORE_COLOURS.put(
-                BlockItemTags.DIAMOND_ORES.block(),
+                BlockTags.DIAMOND_ORES,
                 0x5DECF5
         ); // Diamond: cyan
 
         ORE_COLOURS.put(
-                BlockItemTags.EMERALD_ORES.block(),
+                BlockTags.EMERALD_ORES,
                 0x17DD62
         ); // Emerald: green
 
@@ -87,12 +86,12 @@ public final class EyeOreSense {
         ); // Iron: pale beige
 
         ORE_COLOURS.put(
-                BlockItemTags.LAPIS_ORES.block(),
+                BlockTags.LAPIS_ORES,
                 0x345EC3
         ); // Lapis lazuli: blue
 
         ORE_COLOURS.put(
-                BlockItemTags.REDSTONE_ORES.block(),
+                BlockTags.REDSTONE_ORES,
                 0xFF2020
         ); // Redstone: red
 
@@ -102,7 +101,7 @@ public final class EyeOreSense {
         ); // Copper: salmon pink
 
         ORE_COLOURS.put(
-                BlockItemTags.COAL_ORES.block(),
+                BlockTags.COAL_ORES,
                 0x555555
         ); // Coal: dark grey
     }
@@ -392,4 +391,4 @@ public final class EyeOreSense {
 
         return solidCount;
     }
-}
+}

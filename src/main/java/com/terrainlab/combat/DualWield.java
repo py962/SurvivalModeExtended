@@ -346,21 +346,19 @@ public final class DualWield {
         PiercingWeapon piercing = off.get(DataComponents.PIERCING_WEAPON);
         if (piercing != null) {
             debug("server: spear jab with {} charge={}", off, charge);
-            SwingAnimationRef swing = new SwingAnimationRef(off);
             runAsMainHand(player, () -> stab(player, piercing));
-            swing.play(player);
+            swingOffhand(player);
             return;
         }
 
         Entity target = entityId >= 0 ? level.getEntityOrPart(entityId) : null;
-        SwingAnimationRef swing = new SwingAnimationRef(off);
         if (target == null) {
             debug("server: miss (entityId={}) charge={}", entityId, charge);
             resetOffhand(player);
         } else if (!level.getWorldBorder().isWithinBounds(target.blockPosition())) {
             debug("server: rejected {}, outside world border", target);
             resetOffhand(player);
-        } else if (!player.isWithinAttackRange(off, target.getBoundingBox(), SERVER_RANGE_BUFFER)) {
+        } else if (!attackRangeOf(player, off).isInRange(player, target.getBoundingBox(), SERVER_RANGE_BUFFER)) {
             debug("server: rejected {}, out of range", target);
             resetOffhand(player);
         } else if (!hasClearPath(player, target)) {
@@ -375,18 +373,18 @@ public final class DualWield {
             float healthAfter = target instanceof LivingEntity living ? living.getHealth() : -1.0F;
             debug("server: struck {} with {} charge={} health {} -> {}", target, off, charge, healthBefore, healthAfter);
         }
-        swing.play(player);
+        swingOffhand(player);
     }
 
     /** The off-hand swing, broadcast to everyone tracking (the striker swung locally already). */
-    private record SwingAnimationRef(net.minecraft.world.item.component.SwingAnimation animation) {
-        SwingAnimationRef(ItemStack weapon) {
-            this(weapon.getAttackAnimation());
-        }
+    private static void swingOffhand(ServerPlayer player) {
+        player.swing(InteractionHand.OFF_HAND, false);
+    }
 
-        void play(ServerPlayer player) {
-            player.swing(InteractionHand.OFF_HAND, animation, false);
-        }
+    /** The attack range of {@code weapon} (1.21.11 has no per-item Player#getAttackRangeWith). */
+    public static AttackRange attackRangeOf(Player player, ItemStack weapon) {
+        AttackRange range = weapon.get(DataComponents.ATTACK_RANGE);
+        return range != null ? range : AttackRange.defaultFor(player);
     }
 
     /**
@@ -413,7 +411,7 @@ public final class DualWield {
     /** Spear jab with the (swapped-in) off-hand spear: vanilla PiercingWeapon.attack minus its main-hand swing. */
     private static void stab(ServerPlayer player, PiercingWeapon piercing) {
         float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        AttackRange range = player.getAttackRangeWith(player.getMainHandItem());
+        AttackRange range = attackRangeOf(player, player.getMainHandItem());
         boolean hitSomething = false;
         Collection<EntityHitResult> hits = ProjectileUtil.getHitEntitiesAlong(
                         player, range, e -> PiercingWeapon.canHitEntity(player, e), ClipContext.Block.COLLIDER)

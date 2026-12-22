@@ -43,7 +43,7 @@ public class AgilityBootsJumpHandler {
             return;
         }
 
-        boolean down = mc.gui.screen() == null && mc.options.keyJump.isDown();
+        boolean down = mc.screen == null && mc.options.keyJump.isDown();
         boolean pressed = down && !wasDown;
         wasDown = down;
 

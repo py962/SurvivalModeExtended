@@ -37,7 +37,7 @@ public record MerchantPickCondition(String group, int index, int count) implemen
 
     @Override
     public boolean test(LootContext context) {
-        Entity merchant = context.getOptional(LootContextParams.THIS_ENTITY);
+        Entity merchant = context.getOptionalParameter(LootContextParams.THIS_ENTITY);
         if (merchant == null) {
             return index == 0;
         }

@@ -25,30 +25,25 @@ import java.util.List;
 public class BundleContentsWeightMixin {
 
     @Shadow
+    private List<ItemStack> items;
+
+    @Shadow
     private Fraction weight;
 
-    // 26.x: BundleContents#asMutable() goes through this private constructor with the vanilla weight.
-    @Inject(
-            method = "<init>(Ljava/util/List;Lorg/apache/commons/lang3/math/Fraction;I)V",
-            at = @At("RETURN")
-    )
-    private void terrainlab$recalculateOverstackingWeight(
-            List<ItemStack> items,
-            Fraction initialWeight,
-            int selectedItem,
-            CallbackInfo ci
-    ) {
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void terrainlab$recalculateOverstackingWeight(BundleContents contents, CallbackInfo ci) {
         if (!BundleOverstackingState.isActive()) {
             return;
         }
 
-        this.weight = BundleOverstackingState.overstackContentsWeight(items);
+        this.weight = BundleOverstackingState.overstackContentsWeight(this.items);
     }
 
     @Redirect(
             method = {
                     "tryInsert",
-                    "tryTransfer"
+                    "tryTransfer",
+                    "removeOne"
             },
             at = @At(
                     value = "INVOKE",
@@ -56,21 +51,6 @@ public class BundleContentsWeightMixin {
             )
     )
     private DataResult<Fraction> terrainlab$overstackingItemWeight(ItemInstance stack) {
-        return terrainlab$itemWeight(stack);
-    }
-
-    // Static callers: removeOne/setItem go through getStackedWeight(ItemStack); slot edits through getWeightWithAddedItems.
-    @Redirect(
-            method = {
-                    "getStackedWeight(Lnet/minecraft/world/item/ItemStack;)Lorg/apache/commons/lang3/math/Fraction;",
-                    "getWeightWithAddedItems"
-            },
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/component/BundleContents;getWeight(Lnet/minecraft/world/item/ItemInstance;)Lcom/mojang/serialization/DataResult;"
-            )
-    )
-    private static DataResult<Fraction> terrainlab$overstackingItemWeightStatic(ItemInstance stack) {
         return terrainlab$itemWeight(stack);
     }
 

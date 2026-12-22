@@ -1,10 +1,10 @@
 package com.terrainlab.client.renderer;
 
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.terrainlab.blockentity.CelestialForgeBlockEntity;
 import com.terrainlab.client.MarshMistClient;
@@ -52,10 +52,13 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
     private static final float CLUE_HOLD = 20.0F;
 
     // The dragon-ray pipeline with ordinary alpha blending, so dark rays shade what is behind them.
-    // (26.x: like vanilla's dragon rays, this pipeline writes depth itself; there is no separate depth pass.)
-    private static final RenderPipeline DARK_RAYS_PIPELINE = RenderPipeline.builder(RenderPipelines.DRAGON_RAYS_SNIPPET)
+    private static final RenderPipeline DARK_RAYS_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation("terrainlab/pipeline/dark_rays")
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withVertexShader("core/rendertype_lightning")
+            .withFragmentShader("core/rendertype_lightning")
+            .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withColorTargetState(new com.mojang.blaze3d.pipeline.ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
             .build();
     private static final RenderType DARK_RAYS =
             RenderType.create("terrainlab_dark_rays", RenderSetup.builder(DARK_RAYS_PIPELINE).sortOnUpload().createRenderSetup());
@@ -68,10 +71,10 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         if (glowRays == null || glowDarkRays == null) {
             ShaderGlow.whiteTexture();
             glowRays = RenderType.create("terrainlab_glow_rays", RenderSetup.builder(
-                    ShaderGlow.pipeline("rays_glow", BlendFunction.LIGHTNING, PrimitiveTopology.TRIANGLES, true))
+                    ShaderGlow.pipeline("rays_glow", BlendFunction.LIGHTNING, VertexFormat.Mode.TRIANGLES, true))
                     .withTexture("Sampler0", ShaderGlow.WHITE).sortOnUpload().createRenderSetup());
             glowDarkRays = RenderType.create("terrainlab_glow_dark_rays", RenderSetup.builder(
-                    ShaderGlow.pipeline("dark_rays_glow", BlendFunction.TRANSLUCENT, PrimitiveTopology.TRIANGLES, true))
+                    ShaderGlow.pipeline("dark_rays_glow", BlendFunction.TRANSLUCENT, VertexFormat.Mode.TRIANGLES, true))
                     .withTexture("Sampler0", ShaderGlow.WHITE).sortOnUpload().createRenderSetup());
         }
         return dark ? glowDarkRays : glowRays;
@@ -147,8 +150,7 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         float time = state.time;
         float bob = Mth.sin(time * 0.1F) * 0.08F;
 
-        // Rays. 26.x's dragon-ray render type writes depth itself, so the old separate
-        // dragonRaysDepth pass (removed from vanilla) is no longer needed.
+        // Rays, drawn twice like the dragon's: once for colour, once for depth.
         poseStack.pushPose();
         poseStack.translate(0.5F, GEM_HEIGHT + bob, 0.5F);
         boolean shaders = MarshMistClient.shadersActive();
@@ -159,13 +161,16 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         } else {
             submitRays(poseStack, collector, RenderTypes.dragonRays(), state);
         }
+        if (!shaders) {
+            submitRays(poseStack, collector, RenderTypes.dragonRaysDepth(), state);
+        }
         poseStack.popPose();
 
         // The gem, turning; it swells and flashes as the transformation completes.
         if (!state.gem.isEmpty()) {
             poseStack.pushPose();
             poseStack.translate(0.5F, GEM_HEIGHT + bob, 0.5F);
-            poseStack.rotateDegrees(Axis.YP, time * (state.transforming ? 12.0F : 3.0F));
+            poseStack.mulPose(Axis.YP.rotationDegrees(time * (state.transforming ? 12.0F : 3.0F)));
             float scale = 0.6F + state.transformProgress * 0.3F;
             poseStack.scale(scale, scale, scale);
             state.gem.submit(poseStack, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
@@ -176,7 +181,7 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
         if (state.clueScale > 0.0F && !state.clue.isEmpty()) {
             poseStack.pushPose();
             poseStack.translate(0.5F, GEM_HEIGHT + 0.75F + bob, 0.5F);
-            poseStack.rotateDegrees(Axis.YP, time * 6.0F);
+            poseStack.mulPose(Axis.YP.rotationDegrees(time * 6.0F));
             float scale = 0.4F * state.clueScale;
             poseStack.scale(scale, scale, scale);
             state.clue.submit(poseStack, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
@@ -191,7 +196,7 @@ public class CelestialForgeRenderer implements BlockEntityRenderer<CelestialForg
             float height = GEM_HEIGHT + bob + Mth.sin(time * 0.15F + i) * 0.15F;
             poseStack.pushPose();
             poseStack.translate(0.5F + Mth.cos(angle) * radius, height, 0.5F + Mth.sin(angle) * radius);
-            poseStack.rotateDegrees(Axis.YP, time * 8.0F);
+            poseStack.mulPose(Axis.YP.rotationDegrees(time * 8.0F));
             float scale = 0.45F * (1.0F - state.transformProgress * 0.9F);
             poseStack.scale(scale, scale, scale);
             state.components.get(i).submit(poseStack, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);

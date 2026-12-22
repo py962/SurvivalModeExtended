@@ -38,7 +38,7 @@ public final class SpyglassStructureMarker {
             return;
         }
         var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        for (StructureStart start : level.structureManager().startsForStructure(chunk.x(), chunk.z(), s -> true)) {
+        for (StructureStart start : level.structureManager().startsForStructure(chunk, s -> true)) {
             if (!start.isValid()) {
                 continue;
             }

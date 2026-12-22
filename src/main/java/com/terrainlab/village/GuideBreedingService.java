@@ -4,12 +4,11 @@ import com.terrainlab.TerrainLab;
 import com.terrainlab.entity.AbstractTrailTraderEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -18,7 +17,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerType;
-import net.minecraft.world.food.VillagerFood;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -161,7 +159,7 @@ public final class GuideBreedingService {
         Optional<BlockPos> bed = level.getPoiManager().take(h -> h.is(PoiTypes.HOME), (h, pos) -> true, bell, radius);
         if (bed.isEmpty()) return;
 
-        Villager baby = EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+        Villager baby = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
         if (baby == null) return;
         baby.setVillagerData(baby.getVillagerData().withType(level.registryAccess(),
                 VillagerType.byBiome(level.getBiome(bell))));
@@ -196,7 +194,7 @@ public final class GuideBreedingService {
     }
 
     private static int foodValue(ItemStack stack) {
-        VillagerFood food = stack.get(DataComponents.VILLAGER_FOOD);
-        return food == null ? 0 : food.nutrition();
+        Integer food = Villager.FOOD_POINTS.get(stack.getItem());
+        return food == null ? 0 : food;
     }
 }

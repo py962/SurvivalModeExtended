@@ -1,30 +1,27 @@
 package com.terrainlab.worldgen;
 
-import com.mojang.serialization.MapCodec;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.Codec;
 import com.terrainlab.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /** Places endervine chains hanging from End stone ceilings and growing out of End stone walls. */
-public final class EndervineFeature implements Feature {
+public class EndervineFeature extends Feature<NoneFeatureConfiguration> {
 
-    public static final MapCodec<EndervineFeature> CODEC = MapCodec.unit(EndervineFeature::new);
-
-    public EndervineFeature() {
+    public EndervineFeature(Codec<NoneFeatureConfiguration> codec) {
+        super(codec);
     }
 
     @Override
-    public MapCodec<EndervineFeature> codec() {
-        return CODEC;
-    }
-
-    @Override
-    public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin) {
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        WorldGenLevel level = context.level();
+        BlockPos origin = context.origin();
+        var random = context.random();
 
         int placed = 0;
 

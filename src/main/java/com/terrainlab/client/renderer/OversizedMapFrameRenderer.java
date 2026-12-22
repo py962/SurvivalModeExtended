@@ -136,8 +136,8 @@ public class OversizedMapFrameRenderer
             yRot = 180.0F;
         }
 
-        poseStack.rotateDegrees(Axis.XP, xRot);
-        poseStack.rotateDegrees(Axis.YP, yRot);
+        poseStack.mulPose(Axis.XP.rotationDegrees(xRot));
+        poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
 
         // Local frame now: X/Y span the footprint plane, +Z points into the
         // supporting surface. Orient floor/ceiling frames for the placer.
@@ -147,7 +147,7 @@ public class OversizedMapFrameRenderer
         int quarterTurns = flatQuarterTurns(direction, flatFacing);
 
         if (quarterTurns != 0) {
-            poseStack.rotateDegrees(Axis.ZP, quarterTurns * 90.0F);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(quarterTurns * 90.0F));
         }
 
         // Render the enlarged frame model exactly once: scaled across the
@@ -192,12 +192,9 @@ public class OversizedMapFrameRenderer
                 poseStack.scale(size, size, 1.0F);
 
                 // Map frames rotate in steps of 2 (90 degrees per click).
-                poseStack.rotateDegrees(
-                        Axis.ZP,
-                        (state.rotation / 2) * 90.0F
-                );
+                poseStack.mulPose(Axis.ZP.rotationDegrees((state.rotation / 2) * 90.0F));
 
-                poseStack.rotateDegrees(Axis.ZP, 180.0F);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
 
                 poseStack.scale(
                         0.0078125F,
@@ -234,10 +231,7 @@ public class OversizedMapFrameRenderer
 
                 poseStack.scale(size, size, 1.0F);
 
-                poseStack.rotateDegrees(
-                        Axis.ZP,
-                        state.rotation * 360.0F / 8.0F
-                );
+                poseStack.mulPose(Axis.ZP.rotationDegrees(state.rotation * 360.0F / 8.0F));
 
                 poseStack.scale(0.5F, 0.5F, 0.5F);
 

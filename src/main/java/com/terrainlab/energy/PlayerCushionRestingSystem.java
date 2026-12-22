@@ -4,7 +4,7 @@
 import com.terrainlab.TerrainLab;
 import com.terrainlab.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.decoration.Cushion;
+import com.terrainlab.cushion.CushionEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -34,7 +34,7 @@ public final class PlayerCushionRestingSystem {
         UUID playerId = player.getUUID();
 
         // Cushion sitting restores energy only, never health.
-        if (!(player.getVehicle() instanceof Cushion)) {
+        if (!(player.getVehicle() instanceof CushionEntity)) {
             SITTING_TICKS.remove(playerId);
             return;
         }

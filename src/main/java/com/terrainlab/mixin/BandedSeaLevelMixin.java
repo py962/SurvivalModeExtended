@@ -57,8 +57,7 @@ public abstract class BandedSeaLevelMixin implements NoiseBasedChunkGeneratorRan
             ChunkAccess chunkAccess,
             StructureManager structureManager,
             Blender blender,
-            RandomState randomState,
-            net.minecraft.world.level.levelgen.NoiseSettings noiseSettings
+            RandomState randomState
     ) {
         if (!this.terrainlab$isOverworldSettings()) {
             return supplier.get();

@@ -47,7 +47,7 @@ public class HouseboatRenderer extends AbstractBoatRenderer {
             collector.submitModel(waterPatchModel, Unit.INSTANCE, poseStack,
                     TEXTURE,
                     lightCoords, OverlayTexture.NO_OVERLAY,
-                    state.outlineColor);
+                    state.outlineColor, null);
         }
     }
 }

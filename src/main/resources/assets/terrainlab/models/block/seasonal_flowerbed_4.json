@@ -58,7 +58,6 @@
           -3
         ]
       },
-      "shade_direction_override": "north",
       "faces": {
         "east": {
           "uv": [
@@ -102,7 +101,6 @@
           -3
         ]
       },
-      "shade_direction_override": "north",
       "faces": {
         "north": {
           "uv": [

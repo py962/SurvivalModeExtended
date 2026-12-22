@@ -542,12 +542,12 @@ public class HouseboatEntity extends Boat {
             return;
         }
 
-        BlockState footState = Blocks.BED.red().defaultBlockState()
+        BlockState footState = Blocks.RED_BED.defaultBlockState()
                 .setValue(BedBlock.FACING, Direction.NORTH)
                 .setValue(BedBlock.PART, BedPart.FOOT)
                 .setValue(BedBlock.OCCUPIED, false);
 
-        BlockState headState = Blocks.BED.red().defaultBlockState()
+        BlockState headState = Blocks.RED_BED.defaultBlockState()
                 .setValue(BedBlock.FACING, Direction.NORTH)
                 .setValue(BedBlock.PART, BedPart.HEAD)
                 .setValue(BedBlock.OCCUPIED, false);
@@ -561,9 +561,7 @@ public class HouseboatEntity extends Boat {
         player.snapTo(headPos.getX() + 0.5, headPos.getY(),
                 headPos.getZ() + 0.5, player.getYRot(), player.getXRot());
 
-        net.minecraft.world.level.block.AbstractBedBlock bedBlock =
-                (net.minecraft.world.level.block.AbstractBedBlock) headState.getBlock();
-        var result = player.startSleepInBed(bedBlock, headState, bedBlock.getBedRule(level, headPos), headPos);
+        var result = player.startSleepInBed(headPos);
 
         if (result.left().isPresent() &&
                 result.left().get() == Player.BedSleepingProblem.NOT_SAFE) {
@@ -604,13 +602,13 @@ public class HouseboatEntity extends Boat {
 
     private void removeTempBed() {
         if (tempBedPos != null) {
-            if (level().getBlockState(tempBedPos).is(Blocks.BED.red())) {
+            if (level().getBlockState(tempBedPos).is(Blocks.RED_BED)) {
                 level().setBlock(tempBedPos, Blocks.AIR.defaultBlockState(), 3);
             }
             tempBedPos = null;
         }
         if (tempBedFootPos != null) {
-            if (level().getBlockState(tempBedFootPos).is(Blocks.BED.red())) {
+            if (level().getBlockState(tempBedFootPos).is(Blocks.RED_BED)) {
                 level().setBlock(tempBedFootPos, Blocks.AIR.defaultBlockState(), 3);
             }
             tempBedFootPos = null;

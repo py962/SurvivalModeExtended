@@ -4,7 +4,7 @@
     "count": 5
   },
   "gives": {
-    "id": "minecraft:poplar_sapling"
+    "id": "terrainlab:poplar_sapling"
   },
   "max_uses": 1,
   "xp": 0,

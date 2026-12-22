@@ -1,18 +1,20 @@
 package com.terrainlab.client.renderer;
 
 import com.terrainlab.TerrainLab;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+
+import java.util.Optional;
 
 /**
  * Pipelines for sky effects while an Iris shader pack is active; the pack's sky program ignores
@@ -42,22 +44,19 @@ public final class ShaderGlow {
     }
 
     /** Depth-tested pipelines never write depth, so packs still treat what is behind them as sky. */
-    public static RenderPipeline pipeline(String name, BlendFunction blend, PrimitiveTopology topology, boolean depthTest) {
-        RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+    public static RenderPipeline pipeline(String name, BlendFunction blend, VertexFormat.Mode mode, boolean depthTest) {
+        RenderPipeline pipeline = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
                 .withLocation("terrainlab/pipeline/" + name)
                 .withVertexShader("core/position_tex_color")
                 .withFragmentShader("core/position_tex_color")
+                .withSampler("Sampler0")
                 .withColorTargetState(new ColorTargetState(blend))
                 .withCull(false)
-                .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-                .withPrimitiveTopology(topology);
-        if (depthTest) {
-            builder.withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false));
-        }
-        RenderPipeline pipeline = builder.build();
+                .withDepthStencilState(depthTest
+                        ? Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+                        : Optional.empty())
+                .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, mode)
+                .build();
         assignIrisProgram(pipeline, blend == BlendFunction.LIGHTNING ? "EMISSIVE_ENTITIES" : "TEXTURED");
         return pipeline;
     }

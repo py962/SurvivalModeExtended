@@ -1,6 +1,6 @@
 {
   "wants": {
-    "id": "minecraft:light_gray_cushion",
+    "id": "terrainlab:light_gray_cushion",
     "count": 5
   },
   "gives": {
@@ -10,12 +10,12 @@
   "xp": 5,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:plains"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   }
 }

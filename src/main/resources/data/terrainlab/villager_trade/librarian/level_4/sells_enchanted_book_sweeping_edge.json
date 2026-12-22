@@ -10,18 +10,20 @@
   "xp": 10,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:snow"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   },
-  "given_item_modifier": {
-    "type": "minecraft:set_enchantments",
-    "enchantments": {
-      "minecraft:sweeping_edge": 4
+  "given_item_modifiers": [
+    {
+      "enchantments": {
+        "minecraft:sweeping_edge": 4
+      },
+      "function": "minecraft:set_enchantments"
     }
-  }
+  ]
 }

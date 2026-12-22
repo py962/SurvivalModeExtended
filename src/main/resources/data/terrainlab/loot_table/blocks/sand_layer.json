@@ -2,137 +2,180 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:alternatives",
           "children": [
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "1"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "1"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 1
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 1.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "2"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "2"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 1
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 1.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "3"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "3"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 2
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 2.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "4"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "4"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 2
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 2.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "5"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "5"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 3
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 3.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "6"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "6"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 3
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 3.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "7"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "7"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 4
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 4.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terrainlab:sand_layer",
-                "state": {
-                  "layers": "8"
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terrainlab:sand_layer",
+                  "properties": {
+                    "layers": "8"
+                  }
                 }
-              },
-              "modifier": {
-                "type": "minecraft:set_count",
-                "count": 4
-              },
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 4.0,
+                  "add": false
+                }
+              ],
               "name": "minecraft:sand"
             }
           ]
         }
-      ],
-      "rolls": 1
+      ]
     }
   ],
   "random_sequence": "terrainlab:blocks/sand_layer"

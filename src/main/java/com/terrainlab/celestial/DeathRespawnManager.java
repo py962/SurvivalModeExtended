@@ -246,7 +246,7 @@ public final class DeathRespawnManager {
         player.resetFallDistance();
         player.setDeltaMovement(Vec3.ZERO);
         // A few seconds of full invulnerability on arrival (set after the teleport, which may reset it).
-        player.setInvulnerableTime(60);
+        player.invulnerableTime = 60;
         playRescueEffects(dest.level(), dest.pos(), net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_SET_SPAWN);
 
         player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.terrainlab.death.conduit_rescue")

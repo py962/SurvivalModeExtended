@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left_open",
+  "textures": {
+    "bottom": "terrainlab:block/poplar_door_bottom",
+    "top": "terrainlab:block/poplar_door_top"
+  }
+}

@@ -150,7 +150,7 @@ public final class VillagerProducePlans {
     };
 
     static boolean isButcherProduce(ItemStack stack) {
-        return !stack.has(DataComponents.VILLAGER_FOOD) && !ButcherHusbandryBehavior.isAnyBreedingFood(stack);
+        return !net.minecraft.world.entity.npc.villager.Villager.FOOD_POINTS.containsKey(stack.getItem()) && !ButcherHusbandryBehavior.isAnyBreedingFood(stack);
     }
 
     /** The smoker result for raw food (raw beef → steak, venison → cooked venison if a recipe exists), else the input. */

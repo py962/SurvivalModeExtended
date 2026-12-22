@@ -37,14 +37,14 @@ public abstract class HealOrHarmStatFlashMixin {
         }
     }
 
-    @Inject(method = "applyInstantaneousEffect", at = @At("HEAD"))
+    @Inject(method = "applyInstantenousEffect", at = @At("HEAD"))
     private void terrainlab$instantBefore(ServerLevel level, Entity source, Entity owner, LivingEntity mob,
                                           int amplification, double scale, CallbackInfo ci,
                                           @Share("health") LocalFloatRef health) {
         health.set(mob.getHealth());
     }
 
-    @Inject(method = "applyInstantaneousEffect", at = @At("RETURN"))
+    @Inject(method = "applyInstantenousEffect", at = @At("RETURN"))
     private void terrainlab$instantAfter(ServerLevel level, Entity source, Entity owner, LivingEntity mob,
                                          int amplification, double scale, CallbackInfo ci,
                                          @Share("health") LocalFloatRef health) {

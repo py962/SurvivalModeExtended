@@ -12,10 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.slf4j.Logger;
@@ -180,11 +179,11 @@ public final class BiomeStatsCommand {
                                int radius, int perAxis) throws IOException {
         long startTime = System.currentTimeMillis();
         RandomState randomState = level.getChunkSource().randomState();
-        BiomeResolver resolver = level.getChunkSource().getGenerator().getBiomeSource()
-                .createUncachedResolver(randomState);
+        BiomeSource biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
+        Climate.Sampler sampler = randomState.sampler();
         int quartY = QuartPos.fromBlock(y);
 
-        Climate.Sampler climateSampler = randomState.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
+        Climate.Sampler climateSampler = randomState.sampler();
         Stat[] climate = new Stat[PARAMS.length];
         for (int i = 0; i < climate.length; i++) climate[i] = new Stat();
         Map<String, BiomeClimate> biomeClimate = new HashMap<>();
@@ -203,7 +202,8 @@ public final class BiomeStatsCommand {
             }
             int quartX = QuartPos.fromBlock(-radius + ix * STEP);
             for (int iz = 0; iz < perAxis; iz++) {
-                Holder<Biome> biome = resolver.getNoiseBiome(quartX, quartY, QuartPos.fromBlock(-radius + iz * STEP));
+                Holder<Biome> biome = biomeSource.getNoiseBiome(quartX, quartY, QuartPos.fromBlock(-radius + iz * STEP),
+                        sampler);
                 String name = biome.getRegisteredName();
                 counts.merge(name, 1L, Long::sum);
 

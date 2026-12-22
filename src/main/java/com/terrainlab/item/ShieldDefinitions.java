@@ -42,12 +42,12 @@ public final class ShieldDefinitions {
             () -> net.minecraft.world.item.Items.ACACIA_PLANKS,
             3, 0, 1, 2, 0, 0, 0, 2
         ),
-            new ShieldStats(
-                    "poplar_shield",
-                    "Poplar Shield",
-                    () -> net.minecraft.world.item.Items.POPLAR_PLANKS,
-                    2, 0, 3, 1, 0, 0, 0, 2
-            ),
+        new ShieldStats(
+            "poplar_shield",
+            "Poplar Shield",
+            () -> com.terrainlab.registry.ModItems.POPLAR_PLANKS.get(),
+            2, 0, 3, 1, 0, 0, 0, 2
+        ),
         new ShieldStats(
             "spruce_shield",
             "Spruce Shield",
@@ -72,12 +72,12 @@ public final class ShieldDefinitions {
             () -> net.minecraft.world.item.Items.PALE_OAK_PLANKS,
             4, 3, 3, 2, 0, 0, 0, 3
         ),
-            new ShieldStats(
-                    "azalea_shield",
-                    "Azalea Shield",
-                    () -> com.terrainlab.registry.ModItems.AZALEA_PLANKS.get(),
-                    2, 0, 2, 2, 3, 4, 0, 2
-            ),
+        new ShieldStats(
+            "azalea_shield",
+            "Azalea Shield",
+            () -> com.terrainlab.registry.ModItems.AZALEA_PLANKS.get(),
+            2, 0, 2, 2, 3, 4, 0, 2
+        ),
         new ShieldStats(
             "jungle_shield",
             "Jungle Shield",

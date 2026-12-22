@@ -11,7 +11,6 @@ import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -182,7 +181,7 @@ public class FarmerExtraHarvestBehavior extends AbstractVillagerWorkBehavior {
     }
 
     private static void harvest(ServerLevel level, Villager body, BlockPos target) {
-        body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+        body.swing(InteractionHand.MAIN_HAND);
         body.getLookControl().setLookAt(target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D);
         BlockState state = level.getBlockState(target);
         if (state.is(Blocks.SUGAR_CANE)) {

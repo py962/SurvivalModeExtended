@@ -1,7 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
-  "render_type": "minecraft:translucent",
   "textures": {
-    "all": "terrainlab:block/void_glass"
+    "all": {
+      "sprite": "terrainlab:block/void_glass",
+      "force_translucent": true
+    }
   }
 }

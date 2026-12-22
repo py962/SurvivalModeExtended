@@ -1,6 +1,6 @@
 {
   "wants": {
-    "id": "minecraft:brown_cushion",
+    "id": "terrainlab:brown_cushion",
     "count": 5
   },
   "gives": {
@@ -10,12 +10,12 @@
   "xp": 5,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:jungle"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   }
 }

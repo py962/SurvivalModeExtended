@@ -181,6 +181,7 @@
     "CreateWorldGameTabHardcoreMixin",
     "DebugScreenEntryListGateMixin",
     "DebugProfileCoordinatesMixin",
+    "DebugProfileReloadMixin",
     "WolfModelCarpetSleepMixin",
     "SkyRendererAccessor",
     "HouseboatClientPaddleSyncMixin",

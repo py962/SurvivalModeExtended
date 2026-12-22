@@ -40,6 +40,6 @@ public class RaiderGearLayer extends RenderLayer<IllagerRenderState, IllagerMode
 
         collector.order(1).submitModel(this.gearModel, renderState, poseStack,
                 RenderTypes.entityCutout(this.texture),
-                packedLight, OverlayTexture.NO_OVERLAY, -1);
+                packedLight, OverlayTexture.NO_OVERLAY, -1, null);
     }
 }

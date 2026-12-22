@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "group": "wooden_hanging_sign",
+  "group": "hanging_sign",
   "key": {
     "#": "terrainlab:stripped_azalea_log",
     "X": "minecraft:iron_chain"

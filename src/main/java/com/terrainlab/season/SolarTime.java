@@ -2,7 +2,6 @@ package com.terrainlab.season;
 
 import com.terrainlab.TerrainLab;
 import net.minecraft.core.Holder;
-import net.minecraft.world.clock.ClockInstance;
 import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.clock.WorldClocks;
@@ -302,32 +301,14 @@ public final class SolarTime {
     public record SolarClockManager(Level level, ClockManager raw) implements ClockManager {
 
         @Override
-        public ClockInstance getInstance(Holder<WorldClock> definition) {
-            ClockInstance rawInstance = raw.getInstance(definition);
-            if (!definition.is(WorldClocks.OVERWORLD)) {
-                return rawInstance;
-            }
-            return new ClockInstance() {
-                @Override
-                public long totalTicks() {
-                    return solarTicks(level, rawInstance.totalTicks());
-                }
+        public long getTotalTicks(Holder<WorldClock> definition) {
+            long rawTicks = raw.getTotalTicks(definition);
+            return definition.is(WorldClocks.OVERWORLD) ? solarTicks(level, rawTicks) : rawTicks;
+        }
 
-                @Override
-                public float partialTick() {
-                    return rawInstance.partialTick();
-                }
-
-                @Override
-                public float rate() {
-                    return rawInstance.rate();
-                }
-
-                @Override
-                public boolean isPaused() {
-                    return rawInstance.isPaused();
-                }
-            };
+        @Override
+        public float getPartialTick(Holder<WorldClock> definition) {
+            return raw.getPartialTick(definition);
         }
 
         @Override

@@ -43,7 +43,6 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
 import net.minecraft.world.level.block.WallSignBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -131,7 +130,7 @@ public class ModBlocks {
                                     .mapColor(MapColor.STONE)
                                     .strength(-1.0F, 3600000.0F)
                                     .noLootTable()
-                                    .pushReaction(PushReaction.IMMOVEABLE)));
+                                    .pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<Block> MAGNETITE_ORE =
             BLOCKS.register("magnetite_ore", id ->
@@ -239,7 +238,7 @@ public class ModBlocks {
                                     .lightLevel(state -> 11)
                                     .sound(SoundType.GLASS)
                                     .noLootTable()
-                                    .pushReaction(PushReaction.IMMOVEABLE)));
+                                    .pushReaction(PushReaction.BLOCK)));
 
     // Cauldron holding 1-3 poured potions (potion mixing); drops a plain cauldron.
     public static final DeferredBlock<com.terrainlab.block.PotionCauldronBlock> POTION_CAULDRON =
@@ -279,9 +278,9 @@ public class ModBlocks {
                 .strength(0.2F)
                 .requiresCorrectToolForDrops()
                 .sound(SoundType.SAND)
-                .isViewBlocking((state, level, pos, nearPlaneBox) ->
+                .isViewBlocking((state, level, pos) ->
                         state.getValue(com.terrainlab.block.SandLayerBlock.LAYERS) >= 8)
-                .pushReaction(PushReaction.POPPED);
+                .pushReaction(PushReaction.DESTROY);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -313,8 +312,7 @@ public class ModBlocks {
     public static final DeferredBlock<UntintedParticleLeavesBlock> PINE_LEAVES =
             BLOCKS.registerBlock("pine_leaves",
                     p -> new UntintedParticleLeavesBlock(0.01F,
-                            ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF768E68),
-                            AmbientLeavesBlockSoundPlayer.noAmbientSound(), p),
+                            ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF768E68), p),
                     () -> BlockBehaviour.Properties.of()
                             .mapColor(MapColor.PLANT)
                             .strength(0.2F)
@@ -323,9 +321,9 @@ public class ModBlocks {
                             .noOcclusion()
                             .isValidSpawn(Blocks::ocelotOrParrot)
                             .isSuffocating((state, level, pos) -> false)
-                            .isViewBlocking((state, level, pos, nearPlaneBox) -> false)
+                            .isViewBlocking((state, level, pos) -> false)
                             .ignitedByLava()
-                            .pushReaction(PushReaction.POPPED)
+                            .pushReaction(PushReaction.DESTROY)
                             .isRedstoneConductor((state, level, pos) -> false));
     public static final DeferredBlock<SaplingBlock> PINE_SAPLING =
             BLOCKS.registerBlock("pine_sapling",
@@ -336,7 +334,7 @@ public class ModBlocks {
                             .randomTicks()
                             .instabreak()
                             .sound(SoundType.GRASS)
-                            .pushReaction(PushReaction.POPPED));
+                            .pushReaction(PushReaction.DESTROY));
     // Registered on the vanilla empty pot in WoodSetEvents (common setup).
     public static final DeferredBlock<FlowerPotBlock> POTTED_PINE_SAPLING =
             BLOCKS.registerBlock("potted_pine_sapling",
@@ -344,7 +342,7 @@ public class ModBlocks {
                     () -> BlockBehaviour.Properties.of()
                             .instabreak()
                             .noOcclusion()
-                            .pushReaction(PushReaction.POPPED));
+                            .pushReaction(PushReaction.DESTROY));
 
     // Azalea (pale blue-slate mauve); grown by vanilla's azalea_tree feature (data override).
     public static final DeferredBlock<RotatedPillarBlock> AZALEA_LOG = log("azalea_log", MapColor.TERRACOTTA_LIGHT_BLUE, MapColor.TERRACOTTA_BLUE);
@@ -364,6 +362,77 @@ public class ModBlocks {
     public static final DeferredBlock<WallSignBlock> AZALEA_WALL_SIGN = wallSign("azalea_wall_sign", ModWoodTypes.AZALEA, AZALEA_SIGN, MapColor.TERRACOTTA_LIGHT_BLUE, true);
     public static final DeferredBlock<CeilingHangingSignBlock> AZALEA_HANGING_SIGN = hangingSign("azalea_hanging_sign", ModWoodTypes.AZALEA, MapColor.TERRACOTTA_LIGHT_BLUE, true);
     public static final DeferredBlock<WallHangingSignBlock> AZALEA_WALL_HANGING_SIGN = wallHangingSign("azalea_wall_hanging_sign", ModWoodTypes.AZALEA, AZALEA_HANGING_SIGN, MapColor.TERRACOTTA_LIGHT_BLUE, true);
+
+    // Poplar, backported from 26.3 (vanilla there; these ids become minecraft:poplar_* on upgrade).
+    // Map colours and sounds as vanilla 26.3's poplar set; 26.3's poplar leaf sound and ambience don't
+    // exist in 1.21.11, so the leaves use the standard leaves sound.
+    public static final DeferredBlock<RotatedPillarBlock> POPLAR_LOG = log("poplar_log", MapColor.COLOR_LIGHT_GRAY, MapColor.PODZOL);
+    public static final DeferredBlock<RotatedPillarBlock> POPLAR_WOOD = wood("poplar_wood", MapColor.PODZOL);
+    public static final DeferredBlock<RotatedPillarBlock> STRIPPED_POPLAR_LOG = log("stripped_poplar_log", MapColor.COLOR_LIGHT_GRAY, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<RotatedPillarBlock> STRIPPED_POPLAR_WOOD = wood("stripped_poplar_wood", MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<Block> POPLAR_PLANKS = planks("poplar_planks", MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<StairBlock> POPLAR_STAIRS = stairs("poplar_stairs", POPLAR_PLANKS);
+    public static final DeferredBlock<SlabBlock> POPLAR_SLAB = slab("poplar_slab", MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<FenceBlock> POPLAR_FENCE = fence("poplar_fence", MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<FenceGateBlock> POPLAR_FENCE_GATE = fenceGate("poplar_fence_gate", ModWoodTypes.POPLAR, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<DoorBlock> POPLAR_DOOR = door("poplar_door", ModWoodTypes.POPLAR_SET, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<TrapDoorBlock> POPLAR_TRAPDOOR = trapdoor("poplar_trapdoor", ModWoodTypes.POPLAR_SET, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<ButtonBlock> POPLAR_BUTTON = button("poplar_button", ModWoodTypes.POPLAR_SET);
+    public static final DeferredBlock<PressurePlateBlock> POPLAR_PRESSURE_PLATE = pressurePlate("poplar_pressure_plate", ModWoodTypes.POPLAR_SET, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<StandingSignBlock> POPLAR_SIGN = sign("poplar_sign", ModWoodTypes.POPLAR, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<WallSignBlock> POPLAR_WALL_SIGN = wallSign("poplar_wall_sign", ModWoodTypes.POPLAR, POPLAR_SIGN, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<CeilingHangingSignBlock> POPLAR_HANGING_SIGN = hangingSign("poplar_hanging_sign", ModWoodTypes.POPLAR, MapColor.COLOR_LIGHT_GRAY, true);
+    public static final DeferredBlock<WallHangingSignBlock> POPLAR_WALL_HANGING_SIGN = wallHangingSign("poplar_wall_hanging_sign", ModWoodTypes.POPLAR, POPLAR_HANGING_SIGN, MapColor.COLOR_LIGHT_GRAY, true);
+    // Joins vanilla's shelf block entity type in WoodSetEvents.
+    public static final DeferredBlock<net.minecraft.world.level.block.ShelfBlock> POPLAR_SHELF =
+            BLOCKS.registerBlock("poplar_shelf", net.minecraft.world.level.block.ShelfBlock::new,
+                    () -> BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                            .instrument(NoteBlockInstrument.BASS)
+                            .sound(SoundType.SHELF)
+                            .ignitedByLava()
+                            .strength(2.0F, 3.0F));
+    public static final DeferredBlock<com.terrainlab.block.PoplarLeavesBlock> RED_POPLAR_LEAVES =
+            poplarLeaves("red_poplar_leaves", MapColor.COLOR_RED, ModParticles.RED_POPLAR_LEAVES);
+    public static final DeferredBlock<com.terrainlab.block.PoplarLeavesBlock> ORANGE_POPLAR_LEAVES =
+            poplarLeaves("orange_poplar_leaves", MapColor.COLOR_ORANGE, ModParticles.ORANGE_POPLAR_LEAVES);
+    public static final DeferredBlock<com.terrainlab.block.PoplarLeavesBlock> YELLOW_POPLAR_LEAVES =
+            poplarLeaves("yellow_poplar_leaves", MapColor.COLOR_YELLOW, ModParticles.YELLOW_POPLAR_LEAVES);
+    public static final DeferredBlock<SaplingBlock> POPLAR_SAPLING =
+            BLOCKS.registerBlock("poplar_sapling",
+                    p -> new SaplingBlock(ModWoodTypes.POPLAR_GROWER, p),
+                    () -> BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .noCollision()
+                            .randomTicks()
+                            .instabreak()
+                            .sound(SoundType.GRASS)
+                            .pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<FlowerPotBlock> POTTED_POPLAR_SAPLING =
+            BLOCKS.registerBlock("potted_poplar_sapling",
+                    p -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT, POPLAR_SAPLING, p),
+                    () -> BlockBehaviour.Properties.of()
+                            .instabreak()
+                            .noOcclusion()
+                            .pushReaction(PushReaction.DESTROY));
+
+    private static DeferredBlock<com.terrainlab.block.PoplarLeavesBlock> poplarLeaves(
+            String name, MapColor color, Supplier<? extends net.minecraft.core.particles.ParticleOptions> particle) {
+        return BLOCKS.registerBlock(name,
+                p -> new com.terrainlab.block.PoplarLeavesBlock(0.01F, particle, p),
+                () -> BlockBehaviour.Properties.of()
+                        .mapColor(color)
+                        .strength(0.2F)
+                        .randomTicks()
+                        .sound(SoundType.GRASS)
+                        .noOcclusion()
+                        .isValidSpawn(Blocks::ocelotOrParrot)
+                        .isSuffocating((state, level, pos) -> false)
+                        .isViewBlocking((state, level, pos) -> false)
+                        .ignitedByLava()
+                        .pushReaction(PushReaction.DESTROY)
+                        .isRedstoneConductor((state, level, pos) -> false));
+    }
 
     // Enderwood (near-black); ENDERWOOD above is the planks.
     public static final DeferredBlock<StairBlock> ENDERWOOD_STAIRS = stairs("enderwood_stairs", ENDERWOOD);
@@ -427,7 +496,7 @@ public class ModBlocks {
 
     private static DeferredBlock<DoorBlock> door(String name, BlockSetType set, MapColor color, boolean flammable) {
         return BLOCKS.registerBlock(name, p -> new DoorBlock(set, p),
-                () -> woodBase(color, flammable).strength(3.0F).noOcclusion().pushReaction(PushReaction.POPPED));
+                () -> woodBase(color, flammable).strength(3.0F).noOcclusion().pushReaction(PushReaction.DESTROY));
     }
 
     private static DeferredBlock<TrapDoorBlock> trapdoor(String name, BlockSetType set, MapColor color, boolean flammable) {
@@ -438,13 +507,13 @@ public class ModBlocks {
 
     private static DeferredBlock<ButtonBlock> button(String name, BlockSetType set) {
         return BLOCKS.registerBlock(name, p -> new ButtonBlock(set, 30, p),
-                () -> BlockBehaviour.Properties.of().noCollision().strength(0.5F).pushReaction(PushReaction.POPPED));
+                () -> BlockBehaviour.Properties.of().noCollision().strength(0.5F).pushReaction(PushReaction.DESTROY));
     }
 
     private static DeferredBlock<PressurePlateBlock> pressurePlate(String name, BlockSetType set, MapColor color, boolean flammable) {
         return BLOCKS.registerBlock(name, p -> new PressurePlateBlock(set, p),
                 () -> woodBase(color, flammable).forceSolidOn().noCollision().strength(0.5F)
-                        .pushReaction(PushReaction.POPPED));
+                        .pushReaction(PushReaction.DESTROY));
     }
 
     private static DeferredBlock<StandingSignBlock> sign(String name, WoodType type, MapColor color, boolean flammable) {
@@ -476,16 +545,7 @@ public class ModBlocks {
                         .forceSolidOn().noCollision().strength(1.0F));
     }
 
-    /** The 1.21.11 version's backported poplar blocks (terrainlab ids there) become vanilla's poplar on upgrade. */
-    public static final java.util.List<String> BACKPORTED_POPLAR_BLOCKS = java.util.List.of(
-            "poplar_log", "poplar_wood", "stripped_poplar_log", "stripped_poplar_wood", "poplar_planks", "poplar_stairs", "poplar_slab", "poplar_fence", "poplar_fence_gate", "poplar_door", "poplar_trapdoor", "poplar_button", "poplar_pressure_plate", "poplar_sign", "poplar_wall_sign", "poplar_hanging_sign", "poplar_wall_hanging_sign", "poplar_shelf", "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves", "poplar_sapling", "potted_poplar_sapling");
-
     public static void register(IEventBus eventBus) {
         BLOCKS.register(eventBus);
-        for (String id : BACKPORTED_POPLAR_BLOCKS) {
-            BLOCKS.addAlias(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath(TerrainLab.MODID, id),
-                    net.minecraft.resources.Identifier.withDefaultNamespace(id));
-        }
     }
 }

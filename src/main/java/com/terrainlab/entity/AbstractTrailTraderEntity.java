@@ -81,7 +81,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Predicate;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 
 /**
  * Shared base for the four Trail Trader guide variants (Ranger, Archeologist,
@@ -1238,11 +1238,9 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
                 : StructureMapIcons.forTag(this.level().registryAccess(), tag);
     }
 
-    /** The item a tier's chart is made as: vanilla's matching explorer map, or a filled map. */
+    /** The item a tier's chart is made as. */
     private Item chartItem(int tier) {
-        StructureMapIcons.Icon icon = chartIcon(tier);
-
-        return icon != null ? icon.mapItem() : Items.FILLED_MAP;
+        return Items.FILLED_MAP;
     }
 
     /**
@@ -1326,9 +1324,9 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
             return false;
         }
 
-        if (stack.getItem() instanceof MapItem || stack.is(ItemTags.CLONABLE_MAPS)) {
-            // Only the specific relic map counts; buried-treasure, cartographer, camp maps and
-            // guide charts never do, whatever map item they are.
+        if (stack.is(Items.FILLED_MAP)) {
+            // Only the specific relic map counts; buried-treasure, cartographer and camp maps
+            // and guide charts never do.
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             return data != null && getRequiredRelicMap().equals(data.copyTag().getStringOr(RELIC_MAP_TAG, ""));
         }
@@ -1455,18 +1453,16 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
             this.mapOrigins[index] = origin.asLong();
         }
 
-        // Made as the destination's own map item (e.g. a woodland mansion map) with its icon
-        // where the structure table has one, otherwise a filled map with a target X.
+        // Marked with the destination's icon where the structure table has one, otherwise a
+        // target X.
         StructureMapIcons.Icon icon = chartIcon(tier);
-        ItemStack map = new ItemStack(icon != null ? icon.mapItem() : Items.FILLED_MAP);
         Holder<MapDecorationType> decoration = icon != null
                 ? icon.decoration().get()
                 : MapDecorationTypes.TARGET_X;
 
         // Create the map against the destination dimension, not the guide's.
-        MapItem.applyNewSavedData(
+        ItemStack map = MapItem.create(
                 destinationLevel,
-                map,
                 found.getX(),
                 found.getZ(),
                 MAP_SCALE,
@@ -1600,7 +1596,7 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
 
     private static void giveOrDrop(Player player, ItemStack stack) {
         if (!player.getInventory().add(stack)) {
-            player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            player.drop(stack, false);
         }
     }
 
@@ -2494,9 +2490,7 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
 
     /** Whether the biome at pos has this type in its spawn list (biome modifiers included). */
     public static boolean biomeListsType(LevelAccessor level, BlockPos pos, EntityType<?> type) {
-        return level.environmentAttributes()
-                .getValue(net.minecraft.world.attribute.EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos)
-                .getMobsToSpawn(type.getCategory()).unwrap().stream()
+        return level.getBiome(pos).value().getMobSettings().getMobs(type.getCategory()).unwrap().stream()
                 .anyMatch(entry -> entry.value().type() == type);
     }
 
@@ -2846,14 +2840,14 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
         }
 
         Donkey donkey =
-                EntityTypes.DONKEY.create(
+                EntityType.DONKEY.create(
                         serverLevel,
                         EntitySpawnReason.MOB_SUMMONED
                 );
 
         if (donkey == null) {
             com.terrainlab.TerrainLab.LOGGER.warn(
-                    "[TrailTraderDonkeyDebug] EntityTypes.DONKEY.create() "
+                    "[TrailTraderDonkeyDebug] EntityType.DONKEY.create() "
                             + "returned null - no donkey/lead will spawn "
                             + "for trader {}",
                     this.getUUID()
@@ -3188,7 +3182,7 @@ public abstract class AbstractTrailTraderEntity extends WanderingTrader {
 
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof Donkey d
-                    && d.getType() == EntityTypes.DONKEY
+                    && d.getType() == EntityType.DONKEY
                     && d.isAlive()) {
 
                 donkeys.add(d);

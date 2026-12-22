@@ -5,7 +5,7 @@ import com.google.common.collect.ImmutableMap;
 import com.mojang.datafixers.util.Pair;
 import com.terrainlab.registry.ModEntities;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.ActivityData;
 import net.minecraft.world.entity.ai.behavior.AnimalMakeLove;
 import net.minecraft.world.entity.ai.behavior.BabyFollowAdult;
@@ -33,7 +33,7 @@ import java.util.function.Predicate;
 /**
  * Elephant brain activities: a copy of vanilla {@code CamelAi} (same behaviours, priorities and speeds)
  * except that breeding looks for another elephant. CamelAi hard-codes
- * {@code new AnimalMakeLove(EntityTypes.CAMEL)}, which made elephants search for camels as partners.
+ * {@code new AnimalMakeLove(EntityType.CAMEL)}, which made elephants search for camels as partners.
  */
 public final class ElephantAi {
 
@@ -65,7 +65,7 @@ public final class ElephantAi {
         return ActivityData.<Camel>create(
                 Activity.IDLE,
                 ImmutableList.of(
-                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityTypes.PLAYER, 6.0F, UniformInt.of(30, 60))),
+                        Pair.of(0, SetEntityLookTargetSometimes.create(EntityType.PLAYER, 6.0F, UniformInt.of(30, 60))),
                         Pair.of(1, new AnimalMakeLove(ModEntities.ELEPHANT.get())),
                         Pair.of(
                                 2,

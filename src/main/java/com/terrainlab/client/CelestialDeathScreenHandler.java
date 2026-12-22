@@ -70,7 +70,7 @@ public class CelestialDeathScreenHandler {
     public static void onOptionsReceived(boolean conduit, boolean pick) {
         ClientDeathOptionsState.set(conduit, pick);
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gui.screen() instanceof DeathScreen screen) {
+        if (mc.screen instanceof DeathScreen screen) {
             screen.init(screen.width, screen.height);
         }
     }

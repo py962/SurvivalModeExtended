@@ -9,13 +9,13 @@
     "terrainlab:azalea_shield",
     "terrainlab:spruce_shield",
     "terrainlab:pine_shield",
-    "terrainlab:poplar_shield",
     "terrainlab:pale_oak_shield",
     "terrainlab:dark_oak_shield",
     "terrainlab:jungle_shield",
     "terrainlab:mangrove_shield",
     "terrainlab:warped_shield",
     "terrainlab:crimson_shield",
-    "terrainlab:enderwood_shield"
+    "terrainlab:enderwood_shield",
+    "terrainlab:poplar_shield"
   ]
 }

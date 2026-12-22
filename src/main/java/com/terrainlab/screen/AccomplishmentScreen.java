@@ -102,8 +102,8 @@ public class AccomplishmentScreen extends Screen {
     public void added() {
         super.added();
         Minecraft mc = Minecraft.getInstance();
-        if (!mc.gui.hud.isHidden()) {
-            mc.gui.hud.toggle();
+        if (!mc.options.hideGui) {
+            mc.options.hideGui = true;
             this.hidHud = true;
         }
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F));
@@ -112,8 +112,8 @@ public class AccomplishmentScreen extends Screen {
     @Override
     public void removed() {
         Minecraft mc = Minecraft.getInstance();
-        if (this.hidHud && mc.gui.hud.isHidden()) {
-            mc.gui.hud.toggle();
+        if (this.hidHud && mc.options.hideGui) {
+            mc.options.hideGui = false;
         }
         this.hidHud = false;
         super.removed();
@@ -173,7 +173,7 @@ public class AccomplishmentScreen extends Screen {
                 || key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_RSHIFT
                 || key == InputConstants.KEY_LCONTROL || key == InputConstants.KEY_RCONTROL
                 || key == InputConstants.KEY_LALT || key == InputConstants.KEY_RALT
-                || key == InputConstants.KEY_LGUI || key == InputConstants.KEY_RGUI;
+                || key == InputConstants.KEY_LSUPER || key == InputConstants.KEY_RSUPER;
     }
 
     // ---------------------------------------------------------------- layout

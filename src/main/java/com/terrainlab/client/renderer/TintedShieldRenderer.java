@@ -62,7 +62,10 @@ public record TintedShieldRenderer(SpriteGetter materials, ShieldModel model, Sp
                 light,
                 overlay,
                 this.materials.get(material),
+                false,
+                false,
                 -1,
+                null,
                 outlineColor
         );
 
@@ -70,12 +73,14 @@ public record TintedShieldRenderer(SpriteGetter materials, ShieldModel model, Sp
         collector.submitModelPart(
                 this.model.plate(),
                 poseStack,
-                // Foil is now baked into the render type (vanilla uses entitySolidGlint for shields).
-                hasFoil ? RenderTypes.entitySolidGlint(material.atlasLocation()) : this.model.renderType(material.atlasLocation()),
+                this.model.renderType(material.atlasLocation()),
                 light,
                 overlay,
                 this.materials.get(material),
+                false,
+                hasFoil,
                 this.tint,
+                null,
                 outlineColor
         );
 

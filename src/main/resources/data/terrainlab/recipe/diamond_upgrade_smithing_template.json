@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": "#c:gems/diamond",
+    "#": "minecraft:diamond",
     "C": "minecraft:iron_block",
     "S": "terrainlab:diamond_upgrade_smithing_template"
   },

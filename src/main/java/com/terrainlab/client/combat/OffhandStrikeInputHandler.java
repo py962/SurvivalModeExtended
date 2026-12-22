@@ -101,7 +101,7 @@ public final class OffhandStrikeInputHandler {
         ((MultiPlayerGameModeInvoker) mc.gameMode).terrainlab$ensureHasSentCarriedItem();
         ClientPacketDistributor.sendToServer(new OffhandStrikePacket(entityId));
         DualWield.resetOffhand(player);
-        player.swing(InteractionHand.OFF_HAND, off.getAttackAnimation(), false);
+        player.swing(InteractionHand.OFF_HAND, false);
         if (piercing != null) {
             piercing.makeSound(player);
         }

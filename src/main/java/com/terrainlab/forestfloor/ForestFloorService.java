@@ -359,8 +359,8 @@ public final class ForestFloorService {
     private static LeafSource sourceOf(ServerLevel level, BlockState leaves, BlockPos pos) {
         if (leaves.is(Blocks.BIRCH_LEAVES)) return LeafSource.BIRCH;
         if (leaves.is(Blocks.CHERRY_LEAVES)) return LeafSource.CHERRY;
-        if (leaves.is(Blocks.RED_POPLAR_LEAVES) || leaves.is(Blocks.ORANGE_POPLAR_LEAVES)
-                || leaves.is(Blocks.YELLOW_POPLAR_LEAVES)) return LeafSource.POPLAR;
+        if (leaves.is(com.terrainlab.registry.ModBlocks.RED_POPLAR_LEAVES.get()) || leaves.is(com.terrainlab.registry.ModBlocks.ORANGE_POPLAR_LEAVES.get())
+                || leaves.is(com.terrainlab.registry.ModBlocks.YELLOW_POPLAR_LEAVES.get())) return LeafSource.POPLAR;
         if (leaves.is(Blocks.OAK_LEAVES) && level.getBiome(pos).is(ForestFloor.SEASONAL_OAKS)) return LeafSource.OAK;
         return null;
     }

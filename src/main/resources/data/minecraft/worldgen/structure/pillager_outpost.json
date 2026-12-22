@@ -17,11 +17,8 @@
       "spawns": [
         {
           "type": "minecraft:pillager",
-          "count": {
-            "type": "minecraft:uniform",
-            "min_inclusive": 1,
-            "max_inclusive": 1
-          },
+          "maxCount": 1,
+          "minCount": 1,
           "weight": 1
         }
       ]

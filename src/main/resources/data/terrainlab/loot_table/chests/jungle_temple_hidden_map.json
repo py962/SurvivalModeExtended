@@ -2,48 +2,38 @@
   "type": "minecraft:chest",
   "pools": [
     {
+      "bonus_rolls": 0.0,
+      "rolls": 1.0,
       "entries": [
         {
           "type": "minecraft:item",
-          "modifier": [
+          "name": "minecraft:map",
+          "weight": 1,
+          "functions": [
             {
-              "type": "minecraft:exploration_map",
-              "destination": "#terrainlab:locate/ancient_city",
-              "decoration": "minecraft:ancient_city",
+              "function": "minecraft:exploration_map",
+              "destination": "terrainlab:locate/ancient_city",
+              "decoration": "minecraft:red_x",
               "zoom": 2,
               "search_radius": 100,
               "skip_existing_chunks": true
             },
             {
-              "type": "minecraft:filtered",
-              "item_filter": {
-                "predicates": {
-                  "minecraft:map_id": {}
-                }
-              },
-              "on_fail": {
-                "type": "minecraft:discard"
-              }
-            },
-            {
-              "type": "minecraft:set_custom_data",
+              "function": "minecraft:set_custom_data",
               "tag": {
                 "terrainlab_relic_map": "temple_map"
               }
             },
             {
-              "type": "minecraft:set_name",
+              "function": "minecraft:set_name",
               "name": {
                 "translate": "item.terrainlab.temple_map"
               },
               "target": "item_name"
             }
-          ],
-          "name": "minecraft:buried_ancient_city_map",
-          "weight": 1
+          ]
         }
-      ],
-      "rolls": 1
+      ]
     }
   ]
 }

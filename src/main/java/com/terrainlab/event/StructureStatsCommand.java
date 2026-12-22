@@ -149,7 +149,7 @@ public final class StructureStatsCommand {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         RandomState randomState = level.getChunkSource().randomState();
-        StructureTemplateManager templates = server.getStructureTemplateManager();
+        StructureTemplateManager templates = server.getStructureManager();
         long seed = state.getLevelSeed();
 
         int minChunk = Math.floorDiv(-radius, 16);
@@ -457,9 +457,7 @@ public final class StructureStatsCommand {
         Holder<Structure> holder = entry.structure();
         Structure structure = holder.value();
         StructureStart start = structure.generate(holder, level.dimension(), level.registryAccess(), generator,
-                generator.getBiomeSource(),
-                randomState.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),
-                randomState, templates, seed, chunk, 0, level,
+                generator.getBiomeSource(), randomState, templates, seed, chunk, 0, level,
                 structure.biomes()::contains);
         if (!start.isValid()) {
             return null;

@@ -51,7 +51,7 @@ public class ModOceanMonumentRoomHandler {
     private static final int ROOM_TOP = 6;
 
     private static final BlockState SHELL = Blocks.TUFF_BRICKS.defaultBlockState();
-    private static final BlockState FLOOR = Blocks.COPPER_BLOCK.waxed().unaffected().defaultBlockState();
+    private static final BlockState FLOOR = Blocks.WAXED_COPPER_BLOCK.defaultBlockState();
     private static final BlockState TRIM = Blocks.DARK_PRISMARINE.defaultBlockState();
 
     // Monument materials skipped by the pillar scan, along with fluids and air.
@@ -80,7 +80,8 @@ public class ModOceanMonumentRoomHandler {
         }
         Structure monument = monumentOpt.get().value();
 
-        List<StructureStart> starts = structureManager.startsForStructure(chunkPos.x(), chunkPos.z(), s -> s == monument);
+        List<StructureStart> starts = structureManager.startsForStructure(
+                chunkPos, s -> s == monument);
         if (starts.isEmpty()) return;
 
         // TerrainLab.LOGGER.info("[HIDDEN_MONUMENT_ROOM] monument start found at chunk {} - {} start(s)", chunkPos, starts.size());

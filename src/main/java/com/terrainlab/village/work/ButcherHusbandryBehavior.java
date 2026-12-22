@@ -12,7 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -24,7 +24,6 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -58,10 +57,10 @@ public class ButcherHusbandryBehavior extends AbstractVillagerWorkBehavior {
 
     /** A species the butcher manages: entity type and breeding feed. */
     public enum Species {
-        CHICKEN("chicken", () -> EntityTypes.CHICKEN, s -> s.is(ItemTags.CHICKEN_FOOD)),
-        SHEEP("sheep", () -> EntityTypes.SHEEP, s -> s.is(Items.WHEAT)),
-        PIG("pig", () -> EntityTypes.PIG, s -> s.is(Items.CARROT) || s.is(Items.POTATO) || s.is(Items.BEETROOT)),
-        COW("cow", () -> EntityTypes.COW, s -> s.is(Items.WHEAT)),
+        CHICKEN("chicken", () -> EntityType.CHICKEN, s -> s.is(ItemTags.CHICKEN_FOOD)),
+        SHEEP("sheep", () -> EntityType.SHEEP, s -> s.is(Items.WHEAT)),
+        PIG("pig", () -> EntityType.PIG, s -> s.is(Items.CARROT) || s.is(Items.POTATO) || s.is(Items.BEETROOT)),
+        COW("cow", () -> EntityType.COW, s -> s.is(Items.WHEAT)),
         CARIBOU("caribou", () -> ModEntities.CARIBOU.get(), s -> s.is(Items.WHEAT));
 
         final String key;
@@ -313,7 +312,7 @@ public class ButcherHusbandryBehavior extends AbstractVillagerWorkBehavior {
         holdItem(body, food);
         if (body.distanceToSqr(target) <= VillagerWorkConstants.ACT_REACH * VillagerWorkConstants.ACT_REACH) {
             body.getLookControl().setLookAt(target);
-            body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            body.swing(InteractionHand.MAIN_HAND);
             VillagerWork.remove(body.getInventory(), species.food, 1);
             target.setInLove(null);
             if (species == Species.CARIBOU) {
@@ -345,7 +344,7 @@ public class ButcherHusbandryBehavior extends AbstractVillagerWorkBehavior {
         }
         if (body.distanceToSqr(victim) <= VillagerWorkConstants.ACT_REACH * VillagerWorkConstants.ACT_REACH) {
             body.getLookControl().setLookAt(victim);
-            body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            body.swing(InteractionHand.MAIN_HAND);
             AABB dropArea = victim.getBoundingBox().inflate(1.5D);
             victim.hurtServer(level, level.damageSources().mobAttack(body), victim.getHealth() + 20.0F);
             VillagerWork.setState(body, VillagerWork.state(body).withLastSlaughter(now));

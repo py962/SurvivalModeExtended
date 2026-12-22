@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 
 /**
  * Server-side sandstorm effects in the Overworld (sand layers are handled by SeasonalPrecipitationTickMixin).
@@ -139,7 +139,7 @@ public final class SandstormSpawner {
                 continue;
             }
 
-            Husk husk = EntityTypes.HUSK.create(level, EntitySpawnReason.EVENT);
+            Husk husk = EntityType.HUSK.create(level, EntitySpawnReason.EVENT);
             if (husk == null) {
                 continue;
             }

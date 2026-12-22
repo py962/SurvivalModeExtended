@@ -10,18 +10,20 @@
   "xp": 5,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:taiga"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   },
-  "given_item_modifier": {
-    "type": "minecraft:set_enchantments",
-    "enchantments": {
-      "minecraft:blast_protection": 4
+  "given_item_modifiers": [
+    {
+      "enchantments": {
+        "minecraft:blast_protection": 4
+      },
+      "function": "minecraft:set_enchantments"
     }
-  }
+  ]
 }

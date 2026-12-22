@@ -1,21 +1,21 @@
 {
   "type": "minecraft:add",
-  "left": {
+  "argument1": {
     "type": "minecraft:add",
-    "left": {
+    "argument1": {
       "type": "minecraft:add",
-      "left": {
+      "argument1": {
         "type": "minecraft:mul",
-        "left": 1.5,
-        "right": {
+        "argument1": 1.5,
+        "argument2": {
           "type": "minecraft:mul",
-          "left": {
+          "argument1": {
             "type": "minecraft:add",
-            "left": 0.5,
-            "right": {
+            "argument1": 0.5,
+            "argument2": {
               "type": "minecraft:mul",
-              "left": -1.0,
-              "right": {
+              "argument1": -1.0,
+              "argument2": {
                 "type": "minecraft:noise",
                 "noise": "minecraft:end_islands",
                 "xz_scale": 1.2,
@@ -23,29 +23,27 @@
               }
             }
           },
-          "right": {
-            "type": "minecraft:gradient",
-            "axis": "y",
-            "from_coordinate": 20,
+          "argument2": {
+            "type": "minecraft:y_clamped_gradient",
+            "from_y": 20,
+            "to_y": 70,
             "from_value": 0.7,
-            "to_coordinate": 70,
             "to_value": -0.8
           }
         }
       },
-      "right": {
-        "type": "minecraft:gradient",
-        "axis": "y",
-        "from_coordinate": 73,
+      "argument2": {
+        "type": "minecraft:y_clamped_gradient",
+        "from_y": 73,
+        "to_y": 120,
         "from_value": -0.6,
-        "to_coordinate": 120,
         "to_value": 0.6
       }
     },
-    "right": {
+    "argument2": {
       "type": "minecraft:mul",
-      "left": -2.0,
-      "right": {
+      "argument1": -2.0,
+      "argument2": {
         "type": "minecraft:noise",
         "noise": "minecraft:end_local_additions",
         "xz_scale": 0.8,
@@ -53,5 +51,5 @@
       }
     }
   },
-  "right": "minecraft:end/base_3d_noise"
+  "argument2": "minecraft:end/base_3d_noise"
 }

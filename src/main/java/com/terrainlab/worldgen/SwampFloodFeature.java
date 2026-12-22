@@ -1,9 +1,7 @@
-
 package com.terrainlab.worldgen;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -17,6 +15,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
@@ -28,7 +28,7 @@ import java.util.List;
  * a non-swamp biome, a natural stone/dirt ledge is placed instead, occasionally
  * with a waterfall lip spilling over it (see {@link #place}).
  */
-public final class SwampFloodFeature implements Feature {
+public class SwampFloodFeature extends Feature<NoneFeatureConfiguration> {
 
     private static final int SEA_LEVEL = 63;
 
@@ -48,14 +48,8 @@ public final class SwampFloodFeature implements Feature {
             )
     );
 
-    public static final MapCodec<SwampFloodFeature> CODEC = MapCodec.unit(SwampFloodFeature::new);
-
-    public SwampFloodFeature() {
-    }
-
-    @Override
-    public MapCodec<SwampFloodFeature> codec() {
-        return CODEC;
+    public SwampFloodFeature(Codec<NoneFeatureConfiguration> codec) {
+        super(codec);
     }
 
     /**
@@ -80,7 +74,10 @@ public final class SwampFloodFeature implements Feature {
      * Neighbouring columns (which may lie in adjacent chunks) are only read.
      */
     @Override
-    public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin) {
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        WorldGenLevel level = context.level();
+        RandomSource random = context.random();
+        BlockPos origin = context.origin();
         ChunkPos chunkPos = ChunkPos.containing(origin);
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();

@@ -7,12 +7,9 @@
   "spawners": [
     {
       "type": "terrainlab:mariner",
-      "count": {
-        "type": "minecraft:uniform",
-        "max_inclusive": 1,
-        "min_inclusive": 1
-      },
-      "weight": 10
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
     }
   ]
 }

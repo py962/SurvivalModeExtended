@@ -66,7 +66,7 @@ public final class CrimsonPetals {
         boolean crimson = isCrimson();
         if (crimson == lastCrimson) return;
         lastCrimson = crimson;
-        BlockPos centre = mc.gameRenderer.mainCamera().blockPosition();
+        BlockPos centre = mc.gameRenderer.getMainCamera().blockPosition();
         int r = mc.options.getEffectiveRenderDistance() + 1;
         int cx = centre.getX() >> 4, cz = centre.getZ() >> 4;
         level.setSectionRangeDirty(cx - r, level.getMinSectionY(), cz - r, cx + r, level.getMaxSectionY(), cz + r);

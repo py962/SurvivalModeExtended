@@ -56,7 +56,7 @@ public class RedstonePortalFlashLayer implements GuiLayer {
         if (pendingSince != Long.MIN_VALUE) {
             if (now - pendingSince > PENDING_TIMEOUT_MS) {
                 pendingSince = Long.MIN_VALUE;
-            } else if (mc.gui.screen() == null) {
+            } else if (mc.screen == null) {
                 start = now;
                 pendingSince = Long.MIN_VALUE;
             }

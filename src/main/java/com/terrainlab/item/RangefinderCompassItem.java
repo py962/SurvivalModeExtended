@@ -50,7 +50,7 @@ public class RangefinderCompassItem extends CompassItem {
             stack.consume(1, player);
             linked.set(DataComponents.LODESTONE_TRACKER, tracker);
             if (!player.getInventory().add(linked)) {
-                player.drop(linked, false, net.minecraft.util.Prediction.PREDICTED);
+                player.drop(linked, false);
             }
         }
         return InteractionResult.SUCCESS;

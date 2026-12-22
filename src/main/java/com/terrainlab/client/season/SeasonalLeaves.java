@@ -143,8 +143,8 @@ public final class SeasonalLeaves {
         if (block == Blocks.OAK_LEAVES) return Tree.OAK;
         if (block == Blocks.BIRCH_LEAVES) return Tree.BIRCH;
         if (block == Blocks.CHERRY_LEAVES) return Tree.CHERRY;
-        if (block == Blocks.RED_POPLAR_LEAVES || block == Blocks.ORANGE_POPLAR_LEAVES
-                || block == Blocks.YELLOW_POPLAR_LEAVES) return Tree.POPLAR;
+        if (block == com.terrainlab.registry.ModBlocks.RED_POPLAR_LEAVES.get() || block == com.terrainlab.registry.ModBlocks.ORANGE_POPLAR_LEAVES.get()
+                || block == com.terrainlab.registry.ModBlocks.YELLOW_POPLAR_LEAVES.get()) return Tree.POPLAR;
         return null;
     }
 

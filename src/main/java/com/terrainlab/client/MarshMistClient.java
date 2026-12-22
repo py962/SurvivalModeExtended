@@ -1,22 +1,18 @@
 
-package com.terrainlab.client;
+        package com.terrainlab.client;
 
 import com.terrainlab.TerrainLab;
 import com.terrainlab.registry.ModBiomeSets;
 import com.terrainlab.season.SolarTime;
-import com.terrainlab.weather.Sandstorm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FogType;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -26,23 +22,20 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = TerrainLab.MODID, value = Dist.CLIENT)
 public final class MarshMistClient {
 
-    // Pale grey-green mist colour.
+    // Pale grey-green, scaled by vanilla's light level down to MIN_MIST_LIGHT.
     private static final float[] MIST_COLOUR = {
             0.76F, 0.80F, 0.78F
     };
 
-    // Keeps the mist from becoming too dark at night.
+    // The mist keeps its daytime brightness after dark instead of fading to black with the fog.
     private static final float MIN_MIST_LIGHT = 1.0F;
 
-    // Fog distances at full mist strength.
+    // Fog distances at full mist: a moderate haze, with the drifting clouds below doing the rest.
     private static final float MIST_START = 24.0F;
     private static final float MIST_END = 80.0F;
 
-    // Absolute world-height range for drifting mist particles.
-    private static final double CLOUD_MIN_Y = 55.0;
-    private static final double CLOUD_MAX_Y = 70.0;
-
-    // Drifting mist cloud settings.
+    // Drifting mist clouds at full strength: expected spawns per tick, spread, height above the
+    // surface (ground or water) and drift speed in blocks per tick.
     private static final float CLOUDS_PER_TICK = 2.5F;
     private static final double CLOUD_SPREAD = 100.0;
     private static final double CLOUD_MIN_HEIGHT = 0.05;
@@ -51,18 +44,22 @@ public final class MarshMistClient {
     private static final float SHADER_DENSITY = 1.5F;
     private static final double SHADER_SPREAD = 130.0;
 
-    private static final double CLOUD_SPEED = 0.01;
+    private static final double CLOUD_SPEED = 0.015;
 
-    // Atmospheric mist fades out as the player looks upwards.
+    // Mist is full when looking horizontally, down, or up to 45 degrees above
+    // the horizon, and fades to zero as the view rises from 45 degrees to
+    // straight up.
     private static final float FADE_START_PITCH = 45.0F;
     private static final float FADE_END_PITCH = 90.0F;
 
-    // Atmospheric mist fades out between these absolute world heights.
-    private static final float MIST_FADE_START_Y = 70.0F;
-    private static final float MIST_CUTOFF_Y = 75.0F;
+    // Eye height above terrain over which the mist clears.
+    private static final float CLEAR_FROM_HEIGHT = 2.5F;
+    private static final float CLEAR_AT_HEIGHT = 10.0F;
 
-    // Night-time mist window:
+    // Solar-time window for the whole night (sunset is 12000, sunrise 0):
     // {fade-in start, full strength, fade-out start, fade-out end}.
+    // The mist builds before dusk, stays at full strength all night and
+    // thins through the morning after dawn.
     private static final long[] NIGHT = {
             10200L, 11600L, 800L, 2800L
     };
@@ -122,8 +119,7 @@ public final class MarshMistClient {
     }
 
     /**
-     * Atmospheric mist strength at the camera, before gaze direction
-     * is applied.
+     * Mist strength at the camera, before gaze direction is applied.
      */
     public static float strength() {
         return biomeFraction
@@ -133,9 +129,8 @@ public final class MarshMistClient {
     }
 
     /**
-     * Mist stays at full strength until the view is 45 degrees above
-     * the horizon, then fades to zero when looking straight up.
-     *
+     * Mist stays at full strength until the view is 45 degrees above the
+     * horizon; looking higher thins it (pitch is negative when looking up).
      * The transition is eased to avoid flickering.
      */
     private static float gaze(float pitchDegrees) {
@@ -161,9 +156,6 @@ public final class MarshMistClient {
         return gazeFactor;
     }
 
-    /**
-     * Smooth interpolation from 0 to 1.
-     */
     private static float smoothstep(float x) {
         float t = Mth.clamp(x, 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
@@ -204,7 +196,6 @@ public final class MarshMistClient {
 
         BlockPos eye = BlockPos.containing(player.getEyePosition());
 
-        // Determine exposure to the sky.
         float exposureTarget;
 
         if (level.canSeeSky(eye)) {
@@ -214,15 +205,18 @@ public final class MarshMistClient {
             exposureTarget = 0.6F * sky * sky;
         }
 
-        // Fade atmospheric mist according to absolute world Y.
-        // Full strength at and below Y=70.
-        // Smoothly fades out between Y=70 and Y=75.
-        // No atmospheric mist at or above Y=75.
-        float height = (float) player.getEyeY();
+        // Determine eye height above terrain, ignoring leaves.
+        int floor = level.getHeight(
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                eye.getX(),
+                eye.getZ()
+        );
+
+        float above = (float) player.getEyeY() - floor;
 
         float heightTarget = 1.0F - smoothstep(
-                (height - MIST_FADE_START_Y)
-                        / (MIST_CUTOFF_Y - MIST_FADE_START_Y)
+                (above - CLEAR_FROM_HEIGHT)
+                        / (CLEAR_AT_HEIGHT - CLEAR_FROM_HEIGHT)
         );
 
         // Smooth biome, height and exposure changes.
@@ -231,71 +225,41 @@ public final class MarshMistClient {
         exposure += (exposureTarget - exposure) * 0.1F;
 
         // Ease timeFactor toward the current solar-time factor.
+        // This is an additive approach (not a multiply), so it can
+        // rise from its initial value of zero.
         float timeTarget = overworld
                 ? timeOfDayFactor(SolarTime.solarTimeOfDay(level))
                 : 0.0F;
 
         timeFactor += (timeTarget - timeFactor) * 0.05F;
 
-        // Ground-level particles are independent of player altitude.
         spawnClouds(level, player);
     }
 
-    /**
-     * Spawns drifting mist particles around nearby marsh terrain.
-     *
-     * Particles can spawn regardless of the player's altitude, but
-     * their absolute world Y must be between CLOUD_MIN_Y and CLOUD_MAX_Y.
-     */
     private static void spawnClouds(ClientLevel level, Player player) {
         float expected = biomeFraction * timeFactor * CLOUDS_PER_TICK
                 * (shaders ? SHADER_DENSITY : 1.0F);
-
         if (expected <= 0.01F) {
             return;
         }
-
-        RandomSource random = level.getRandom();
-
-        int count = (int) expected
-                + (random.nextFloat() < expected - (int) expected ? 1 : 0);
-
-        Vec3 wind = Sandstorm.windDirection(level.getGameTime());
-
+        net.minecraft.util.RandomSource random = level.getRandom();
+        int count = (int) expected + (random.nextFloat() < expected - (int) expected ? 1 : 0);
+        net.minecraft.world.phys.Vec3 wind = com.terrainlab.weather.Sandstorm.windDirection(level.getGameTime());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         double spread = shaders ? SHADER_SPREAD : CLOUD_SPREAD;
 
         for (int i = 0; i < count; i++) {
-            // Choose a random horizontal position within 64 blocks
-            // of the player.
-            double x = player.getX()
-                    + (random.nextDouble() * 2.0 - 1.0) * spread;
-
-            double z = player.getZ()
-                    + (random.nextDouble() * 2.0 - 1.0) * spread;
-
+            double x = player.getX() + (random.nextDouble() * 2.0 - 1.0) * spread;
+            double z = player.getZ() + (random.nextDouble() * 2.0 - 1.0) * spread;
             pos.set(x, player.getY(), z);
-
-            // Find the terrain surface at this horizontal position.
-            int surface = level.getHeight(
-                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    pos.getX(),
-                    pos.getZ()
-            );
-
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
             pos.setY(surface);
-
-            // Only spawn particles in marsh, frozen marsh or swamp biomes.
             var biome = level.getBiome(pos);
-
-            if (!biome.is(ModBiomeSets.MARSH)
-                    && !biome.is(ModBiomeSets.FROZEN_MARSH)
-                    && !biome.is(Biomes.SWAMP)) {
+            if (!biome.is(ModBiomeSets.MARSH) && !biome.is(ModBiomeSets.FROZEN_MARSH)
+                    && !biome.is(net.minecraft.world.level.biome.Biomes.SWAMP)) {
                 continue;
             }
-
-            // Keep particles close to the terrain surface.
             // Mist forms over open water and ice, then drifts over low ground.
             pos.setY(surface - 1);
             var below = level.getBlockState(pos);
@@ -307,33 +271,15 @@ public final class MarshMistClient {
 
             double y = surface + CLOUD_MIN_HEIGHT
                     + random.nextDouble() * (CLOUD_MAX_HEIGHT - CLOUD_MIN_HEIGHT);
-
-            // Enforce the absolute world-height range.
-            if (y < CLOUD_MIN_Y || y > CLOUD_MAX_Y) {
-                continue;
-            }
-
-            // Apply a small variation to the wind-driven movement speed.
             double v = CLOUD_SPEED * (0.7 + random.nextDouble() * 0.6);
-
             level.addParticle(
                     com.terrainlab.registry.ModParticles.MARSH_MIST.get(),
                     true,
-                    false,
-                    x,
-                    y,
-                    z,
-                    wind.x * v,
-                    0.0,
-                    wind.z * v
-            );
+                    false, x, y, z,
+                    wind.x * v, 0.0, wind.z * v);
         }
     }
 
-    /**
-     * Samples the surrounding area to determine how much of it
-     * consists of marsh, frozen marsh or swamp.
-     */
     private static float sampleMarsh(ClientLevel level, BlockPos centre) {
         int marsh = 0;
         int total = 0;
@@ -354,7 +300,7 @@ public final class MarshMistClient {
 
                 if (biome.is(ModBiomeSets.MARSH)
                         || biome.is(ModBiomeSets.FROZEN_MARSH)
-                        || biome.is(Biomes.SWAMP)) {
+                        || biome.is(net.minecraft.world.level.biome.Biomes.SWAMP)) {
                     marsh++;
                 }
             }
@@ -364,9 +310,7 @@ public final class MarshMistClient {
     }
 
     /**
-     * Returns the mist curve for the time of day.
-     * Mist builds before dusk, remains at full strength overnight,
-     * and fades through the morning.
+     * Returns the mist curve for the time of day: full strength all night.
      */
     static float timeOfDayFactor(long solarTime) {
         return window(solarTime, NIGHT);
@@ -449,8 +393,7 @@ public final class MarshMistClient {
         float g = event.getGreen();
         float b = event.getBlue();
 
-        // Brightens on the brightest days but never dims below
-        // its daytime colour.
+        // Brightens on the brightest days but never dims below its daytime colour.
         float light = Mth.clamp(
                 (0.299F * r + 0.587F * g + 0.114F * b) / 0.55F,
                 MIN_MIST_LIGHT,

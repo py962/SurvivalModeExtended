@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "terrainlab:dispenser_minecart"
+        "recipe": "terrainlab:dispenser_minecart"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

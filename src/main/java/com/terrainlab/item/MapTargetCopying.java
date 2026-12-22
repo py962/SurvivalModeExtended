@@ -349,12 +349,5 @@ public final class MapTargetCopying {
             });
             super.onTake(player, carried);
         }
-
-        @Override
-        public ItemStack safeClone(Player player) {
-            ItemStack result = super.safeClone(player);
-            result.getItem().onCraftedBy(result, player);
-            return result;
-        }
     }
 }

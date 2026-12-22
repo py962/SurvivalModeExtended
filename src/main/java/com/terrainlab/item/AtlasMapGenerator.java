@@ -115,10 +115,11 @@ public final class AtlasMapGenerator {
                 randomState
         );
 
-        Holder<Biome> biome = generator.getBiomeSource().createUncachedResolver(randomState).getNoiseBiome(
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(
                 QuartPos.fromBlock(wx),
                 QuartPos.fromBlock(surfaceY),
-                QuartPos.fromBlock(wz)
+                QuartPos.fromBlock(wz),
+                randomState.sampler()
         );
 
         return BiomePalette.classify(biome);

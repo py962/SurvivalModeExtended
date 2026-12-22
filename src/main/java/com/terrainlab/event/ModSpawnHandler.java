@@ -53,7 +53,7 @@ public class ModSpawnHandler {
         if (serverLevel.getServer().getWorldGenSettings().options().generateBonusChest()) {
             BlockPos spawn = settings.getRespawnData().pos();
             serverLevel.registryAccess()
-                    .lookup(Registries.FEATURE)
+                    .lookup(Registries.CONFIGURED_FEATURE)
                     .flatMap(features -> features.get(MiscOverworldFeatures.BONUS_CHEST))
                     .ifPresent(feature -> feature.value().place(serverLevel,
                             serverLevel.getChunkSource().getGenerator(), serverLevel.getRandom(), spawn));

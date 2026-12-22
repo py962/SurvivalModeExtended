@@ -3546,36 +3546,6 @@
           }
         },
         {
-          "biome": "minecraft:sulfur_caves",
-          "parameters": {
-            "temperature": [
-              0.05,
-              0.3736
-            ],
-            "humidity": [
-              -1,
-              1
-            ],
-            "continentalness": [
-              -0.2,
-              0.8
-            ],
-            "erosion": [
-              0.5,
-              1
-            ],
-            "weirdness": [
-              -1.0,
-              1
-            ],
-            "depth": [
-              0.4,
-              0.95
-            ],
-            "offset": 0.0
-          }
-        },
-        {
           "biome": "minecraft:dripstone_caves",
           "parameters": {
             "continentalness": [

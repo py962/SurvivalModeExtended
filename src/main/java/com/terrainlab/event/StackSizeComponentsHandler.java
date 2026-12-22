@@ -44,7 +44,7 @@ public final class StackSizeComponentsHandler {
     private static final List<Item> SMALL_STACK_ITEMS = List.of(
             Items.WATER_BUCKET, Items.LAVA_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET,
             Items.COD_BUCKET, Items.SALMON_BUCKET, Items.PUFFERFISH_BUCKET, Items.TROPICAL_FISH_BUCKET,
-            Items.AXOLOTL_BUCKET, Items.TADPOLE_BUCKET, Items.SULFUR_CUBE_BUCKET);
+            Items.AXOLOTL_BUCKET, Items.TADPOLE_BUCKET);
 
     private static final List<Item> THROWABLE_ITEMS = List.of(
             Items.SNOWBALL, Items.EGG, Items.BLUE_EGG, Items.BROWN_EGG, Items.ENDER_PEARL);

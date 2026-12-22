@@ -49,7 +49,7 @@ public final class PotionMixing {
         for (PotionContents potion : potions) {
             for (MobEffectInstance effect : potion.getAllEffects()) {
                 Holder<MobEffect> type = effect.getEffect();
-                boolean instant = type.value().isInstantaneous();
+                boolean instant = type.value().isInstantenous();
                 int duration = effect.getDuration();
                 int[] entry = combined.get(type);
                 if (entry == null) {
@@ -69,7 +69,7 @@ public final class PotionMixing {
         List<MobEffectInstance> result = new ArrayList<>(combined.size());
         for (Map.Entry<Holder<MobEffect>, int[]> e : combined.entrySet()) {
             int duration = e.getValue()[1];
-            if (duration != MobEffectInstance.INFINITE_DURATION && !e.getKey().value().isInstantaneous()) {
+            if (duration != MobEffectInstance.INFINITE_DURATION && !e.getKey().value().isInstantenous()) {
                 duration = Math.min(duration, MAX_COMBINED_DURATION);
             }
             result.add(new MobEffectInstance(e.getKey(), duration, e.getValue()[0]));

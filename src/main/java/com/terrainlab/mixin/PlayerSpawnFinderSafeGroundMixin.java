@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * World spawn and player spawn placement: never on leaves, never in deep water.
  * <p>
- * {@code PlayerSpawnFinder#getLevelRespawnPos} is the one column test behind both choosing the
+ * {@code PlayerSpawnFinder#getOverworldRespawnPos} is the one column test behind both choosing the
  * world spawn when a world is created ({@code getSpawnPosInChunk}) and placing a player within the
  * spawn radius (first join, respawn without a bed, every new character). Vanilla stands the player
  * on the first block with a full top face, which includes leaves (tree tops). In dimensions without
@@ -46,7 +46,7 @@ public abstract class PlayerSpawnFinderSafeGroundMixin {
 
     @Shadow @Final private static EntityDimensions PLAYER_DIMENSIONS;
 
-    @Inject(method = "getLevelRespawnPos", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getOverworldRespawnPos", at = @At("HEAD"), cancellable = true)
     private static void terrainlab$safeGround(ServerLevel level, int x, int z, CallbackInfoReturnable<BlockPos> cir) {
         if (level.dimensionType().hasCeiling()) return;
         LevelChunk chunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));

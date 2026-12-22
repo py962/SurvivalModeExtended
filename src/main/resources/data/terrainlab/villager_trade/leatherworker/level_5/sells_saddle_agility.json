@@ -10,18 +10,20 @@
   "xp": 0,
   "reputation_discount": 0.05,
   "merchant_predicate": {
-    "type": "minecraft:entity_properties",
     "entity": "this",
     "predicate": {
-      "minecraft:predicates": {
+      "predicates": {
         "minecraft:villager/variant": "minecraft:desert"
       }
-    }
+    },
+    "condition": "minecraft:entity_properties"
   },
-  "given_item_modifier": {
-    "type": "minecraft:set_enchantments",
-    "enchantments": {
-      "terrainlab:agility": 3
+  "given_item_modifiers": [
+    {
+      "enchantments": {
+        "terrainlab:agility": 3
+      },
+      "function": "minecraft:set_enchantments"
     }
-  }
+  ]
 }

@@ -73,7 +73,7 @@ public class OversizedMapFrameItem extends ItemFrameItem {
         // Vanilla ItemFrameItem checks (build height, mayUseItemAt) plus
         // spawn protection / world border, for every footprint block.
         for (BlockPos block : frame.getFootprint()) {
-            if (!level.isInsideBuildHeight(block)) {
+            if (level.isOutsideBuildHeight(block)) {
                 return InteractionResult.FAIL;
             }
 
@@ -89,7 +89,7 @@ public class OversizedMapFrameItem extends ItemFrameItem {
                 level,
                 itemInHand,
                 player
-        ).apply(frame);
+        ).accept(frame);
 
         // The clicked block must support it; the footprint must be clear.
         if (!frame.canPlace()) {
